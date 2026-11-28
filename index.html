@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#b30000">
+<title>ULTRA DIESEL SERVICE</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0d0d0d;color:#f2f2f2;font-family:system-ui,"Noto Sans Arabic",sans-serif;font-size:16px}
+header{background:linear-gradient(135deg,#000,#7a0000);border-bottom:3px solid #e10600;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+header b{letter-spacing:1px;direction:ltr}
+#sync{font-size:12px;color:#ffd0d0}
+nav{display:flex;position:sticky;top:0;background:#141414;z-index:5;border-bottom:1px solid #333}
+nav a{flex:1;text-align:center;padding:13px 4px;color:#bbb;text-decoration:none;font-size:14px}
+nav a.on{color:#fff;background:#b30000}
+main{max-width:760px;margin:auto;padding:14px}
+.card{background:#181818;border:1px solid #2e2e2e;border-radius:12px;padding:14px;margin-bottom:12px}
+h2{font-size:18px;margin:4px 0 12px;color:#ff4b45}
+h3{font-size:15px;margin:14px 0 8px;color:#ff8a85}
+label{display:block;font-size:13px;color:#bbb;margin:10px 0 4px}
+input,select,textarea{width:100%;padding:11px;border-radius:8px;border:1px solid #444;background:#0f0f0f;color:#fff;font:inherit}
+textarea{min-height:70px}
+input:focus,select:focus,textarea:focus{outline:2px solid #e10600}
+button,.btn{background:#c40000;color:#fff;border:0;border-radius:8px;padding:11px 15px;font:inherit;cursor:pointer;text-decoration:none;display:inline-block}
+button.alt{background:#333}
+button.on{outline:3px solid #fff}
+button:disabled{opacity:.5}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 10px}
+.plate{display:flex;gap:6px;direction:ltr}
+.plate input{text-align:center}
+.plate input:nth-child(1){flex:3}.plate input:nth-child(2){flex:2}.plate input:nth-child(3){flex:1.4}
+.ltr{direction:ltr;unicode-bidi:isolate;display:inline-block}
+.item{display:block;color:inherit;text-decoration:none}
+.muted{color:#999;font-size:13px}
+.warn{background:#3a2a00;border:1px solid #8a6500;border-radius:8px;padding:10px;margin-top:8px;font-size:14px}
+.tag{font-size:12px;border-radius:20px;padding:2px 9px;background:#444}
+.tag.ok{background:#14652f}
+.views{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.views figure{margin:0;background:#f4f4f4;border-radius:8px;color:#222;text-align:center;font-size:13px;padding:4px}
+.views svg{width:100%;height:auto;touch-action:manipulation}
+#toast{position:fixed;bottom:16px;left:16px;right:16px;max-width:500px;margin:auto;background:#222;border:1px solid #e10600;padding:12px;border-radius:10px;display:none;z-index:20}
+#print{display:none}
+@media print{
+ body{background:#fff;color:#000}
+ header,nav,main,#toast{display:none!important}
+ #print{display:block;padding:10px;font-size:13px}
+ #print table{width:100%;border-collapse:collapse;margin-bottom:10px}
+ #print td{border:1px solid #888;padding:5px;vertical-align:top;white-space:pre-wrap}
+ #print td:first-child{width:30%;font-weight:bold}
+ #print .views{grid-template-columns:repeat(4,1fr)}
+}
+</style>
+</head>
+<body>
+<header><b>ULTRA DIESEL SERVICE</b><span id="sync"></span></header>
+<nav id="nav" hidden>
+ <a href="#new">استقبال</a><a href="#archive">الأرشيف</a><a href="#engines">المحركات</a><a href="#backup">النسخ</a>
+</nav>
+<main id="app"><div class="card">جارٍ التحميل… (أول فتح يحتاج إنترنت)</div></main>
+<div id="print"></div>
+<div id="toast"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.17.0/firebase-app.js";
+import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut }
+  from "https://www.gstatic.com/firebasejs/12.17.0/firebase-auth.js";
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc,
+  getDoc, setDoc, deleteDoc, onSnapshot, writeBatch }
+  from "https://www.gstatic.com/firebasejs/12.17.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAr_j-QoJmHhvvUJz5MdqxOmKfZy4CCj9Y",
+  authDomain: "ultra-diesel-service.firebaseapp.com",
+  projectId: "ultra-diesel-service",
+  storageBucket: "ultra-diesel-service.firebasestorage.app",
+  messagingSenderId: "446728674921",
+  appId: "1:446728674921:web:c19c24e0a06d2929848cf8"
+};
+const fb = initializeApp(firebaseConfig);
+const auth = getAuth(fb);
+const db = initializeFirestore(fb, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+
+const COLS = ["customers", "vehicles", "jobs", "engines"];
+const data = Object.fromEntries(COLS.map(c => [c, new Map()]));
+const loaded = {}, pending = {};
+let me = null, unsubs = [];
+
+const $ = (s, r = document) => r.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const norm = v => String(v ?? "").toLowerCase().replace(/[\s\-_.\/]/g, "");
+const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+const newId = c => doc(collection(db, c)).id;
+const isAdmin = () => me?.role === "admin";
+const list = c => [...data[c].values()];
+
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.style.display = "block"; clearTimeout(t.h); t.h = setTimeout(() => t.style.display = "none", 5000); }
+const writeError = e => toast("لم يُقبل الحفظ على الخادم: " + (e.code || e.message));
+
+// Writes are not awaited: offline, the promise resolves only after the server confirms.
+function save(col, id, fields) {
+  const obj = { ...data[col].get(id), ...fields, id, updatedAt: Date.now(), updatedBy: me.name };
+  data[col].set(id, obj);
+  setDoc(doc(db, col, id), { ...fields, id, updatedAt: obj.updatedAt, updatedBy: obj.updatedBy }, { merge: true }).catch(writeError);
+}
+function remove(col, id) { data[col].delete(id); deleteDoc(doc(db, col, id)).catch(writeError); }
+const changed = (now, before) => Object.fromEntries(Object.entries(now).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(before?.[k] ?? (Array.isArray(v) ? [] : ""))));
+
+/* ---------- sign in ---------- */
+const app = $("#app");
+function loginScreen(error = "") {
+  $("#nav").hidden = true;
+  app.innerHTML = `<div class="card"><h2>تسجيل الدخول</h2>
+  <p>ادخل بحساب Google. لا يرى البيانات إلا الأعضاء المقبولون.</p>
+  ${location.protocol === "file:" ? '<div class="warn">تسجيل الدخول لا يعمل بفتح الملف مباشرة من الهاتف. يجب رفعه أولا إلى GitHub Pages.</div>' : ""}
+  ${error ? `<div class="warn">${esc(error)}</div>` : ""}
+  <div class="row"><button id="login">الدخول بحساب Google</button></div></div>`;
+  $("#login").onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch(e => loginScreen(
+    e.code === "auth/unauthorized-domain"
+      ? `أضف النطاق ${location.hostname} في Firebase: Authentication ثم Settings ثم Authorized domains`
+      : "تعذر الدخول: " + (e.code || e.message)));
+}
+
+async function checkMember(user) {
+  app.innerHTML = '<div class="card">جارٍ التحقق من العضوية…</div>';
+  let snap, error = "";
+  try { snap = await getDoc(doc(db, "members", user.uid)); } catch (e) { error = e.code || e.message; }
+  if (snap?.exists()) {
+    me = { uid: user.uid, name: snap.data().name || user.displayName || user.email, role: snap.data().role || "member" };
+    startListening(); route(); return;
+  }
+  app.innerHTML = `<div class="card"><h2>${error ? "تعذر التحقق" : "حسابك لم يُقبل بعد"}</h2>
+  ${error ? `<div class="warn">تأكد من الإنترنت. ${esc(error)}</div>` : "<p>أرسل هذا المعرّف إلى مدير الورشة ليضيفك. إذا كنت أنت المدير، أضفه في Firestore داخل المجموعة members.</p>"}
+  <label>${esc(user.email)} — المعرّف (UID)</label><input id="uid" class="ltr" readonly value="${esc(user.uid)}">
+  <div class="row"><button id="copy">نسخ المعرّف</button><button id="retry" class="alt">إعادة التحقق</button><button id="out" class="alt">خروج</button></div></div>`;
+  $("#copy").onclick = () => navigator.clipboard.writeText(user.uid).then(() => toast("تم النسخ"), () => $("#uid").select());
+  $("#retry").onclick = () => checkMember(user);
+  $("#out").onclick = () => signOut(auth);
+}
+
+function startListening() {
+  unsubs.forEach(u => u());
+  unsubs = COLS.map(c => onSnapshot(collection(db, c), { includeMetadataChanges: true }, snap => {
+    data[c] = new Map(snap.docs.map(d => [d.id, { ...d.data(), id: d.id }]));
+    const first = !loaded[c]; loaded[c] = true; pending[c] = snap.metadata.hasPendingWrites;
+    $("#sync").textContent = !navigator.onLine ? "دون إنترنت" : Object.values(pending).some(Boolean) ? "بانتظار المزامنة…" : "متزامن";
+    refresh(first);
+  }, e => toast("تعذرت قراءة البيانات: " + e.code)));
+}
+addEventListener("offline", () => $("#sync").textContent = "دون إنترنت");
+
+onAuthStateChanged(auth, user => {
+  if (user) return checkMember(user);
+  unsubs.forEach(u => u()); unsubs = []; me = null;
+  COLS.forEach(c => { data[c].clear(); loaded[c] = false; });
+  $("#sync").textContent = ""; loginScreen();
+});
+
+/* ---------- routing (forms are never redrawn while you type) ---------- */
+let onData = null;
+function route() {
+  if (!me) return;
+  const [page, id] = (location.hash.slice(1) || "new").split("/");
+  $("#nav").hidden = false; onData = null;
+  document.querySelectorAll("nav a").forEach(a => a.classList.toggle("on", a.hash === "#" + (page === "vehicle" ? "archive" : page)));
+  ({ new: intakePage, archive: archivePage, vehicle: () => vehiclePage(id), engines: enginesPage, backup: backupPage }[page] || intakePage)();
+  scrollTo(0, 0);
+}
+const refresh = first => onData?.(first);
+addEventListener("hashchange", route);
+
+// Enter moves to the next field instead of saving too early.
+document.addEventListener("keydown", e => {
+  if (e.key !== "Enter" || !e.target.matches("input,select")) return;
+  e.preventDefault();
+  const all = [...app.querySelectorAll("input,select,textarea")].filter(x => !x.disabled && x.type !== "file" && x.type !== "hidden");
+  all[all.indexOf(e.target) + 1]?.focus();
+});
+
+const field = (name, label, value = "", attrs = "") => `<div><label>${label}</label><input name="${name}" value="${esc(value)}" ${attrs}></div>`;
+const area = (name, label, value = "") => `<label>${label}</label><textarea name="${name}">${esc(value)}</textarea>`;
+const values = form => Object.fromEntries([...new FormData(form)].map(([k, v]) => [k, typeof v === "string" ? v.trim() : v]));
+
+/* ---------- vehicle form ---------- */
+const engineName = e => [e.capacity, e.code].filter(Boolean).join(" ");
+const engineLabel = e => `${e.brand} ${e.model} · ${engineName(e)} · ${e.system || "النظام غير مسجل"}${e.verified ? "" : " (غير مؤكد)"}`;
+
+function vehicleFields(v = {}) {
+  const p = v.plateParts || ["", "", ""];
+  return `<div class="grid">${field("customerName", "اسم الزبون *", v.customerName, "required")}${field("phone", "الهاتف", v.phone, 'inputmode="tel" dir="ltr"')}</div>
+  <label>لوحة الترقيم (الرقم - الصنف والسنة - الولاية)</label>
+  <div class="plate"><input name="p1" value="${esc(p[0])}" maxlength="10" placeholder="12345"><input name="p2" value="${esc(p[1])}" maxlength="3" inputmode="numeric" placeholder="116"><input name="p3" value="${esc(p[2])}" maxlength="2" inputmode="numeric" placeholder="16"></div>
+  ${field("vin", "الرقم التسلسلي للهيكل (VIN)", v.vin, 'maxlength="17" dir="ltr" autocapitalize="characters"')}<div class="muted" id="vinNote"></div>
+  <div class="grid">${field("brand", "الماركة *", v.brand, 'required list="brands" dir="ltr"')}${field("model", "الطراز *", v.model, 'required list="models" dir="ltr"')}
+  ${field("year", "سنة الإنتاج", v.year, 'inputmode="numeric" maxlength="4" pattern="(19[5-9][0-9]|20[0-9]{2})" title="أربعة أرقام مثل 2008"')}
+  ${field("color", "اللون", v.color)}${field("km", "العداد (كلم)", v.km, 'inputmode="numeric"')}</div>
+  <label>المحرك ونظام الحقن (من قاعدة المحركات)</label><select name="engineId"></select><div class="muted" id="engineNote"></div>
+  <datalist id="brands"></datalist><datalist id="models"></datalist>`;
+}
+
+function bindVehicleForm(form, v = {}) {
+  const el = form.elements;
+  const options = values => [...new Set(values.filter(Boolean))].map(x => `<option value="${esc(x)}">`).join("");
+  const fill = () => {
+    const b = norm(el.brand.value), m = norm(el.model.value), current = el.engineId.value || v.engineId || "";
+    const matches = list("engines").filter(e => (!b || norm(e.brand).includes(b)) && (!m || norm(e.model).includes(m)));
+    // A saved choice stays as it was recorded, even if the engine record was edited or deleted later.
+    const kept = v.engineId && norm(v.brand).includes(b) && norm(v.model).includes(m) ? v.engineId : "";
+    let html = '<option value="">غير مسجل</option>';
+    if (kept) html += `<option value="${esc(kept)}">المحفوظ: ${esc(v.engineName)} · ${esc(v.injection || "النظام غير مسجل")}</option>`;
+    html += matches.filter(e => e.id !== kept).map(e => `<option value="${esc(e.id)}">${esc(engineLabel(e))}</option>`).join("");
+    el.engineId.innerHTML = html;
+    el.engineId.value = [...el.engineId.options].some(o => o.value === current) ? current : "";
+    $("#engineNote", form).textContent = matches.length ? "" : "لا يوجد محرك مطابق. أضفه من صفحة المحركات.";
+    $("#brands", form).innerHTML = options(list("engines").map(e => e.brand));
+    $("#models", form).innerHTML = options(list("engines").filter(e => !b || norm(e.brand).includes(b)).map(e => e.model));
+  };
+  fill();
+  el.brand.addEventListener("input", fill); el.model.addEventListener("input", fill);
+  el.p1.addEventListener("input", () => {
+    const done = /[- ]$/.test(el.p1.value) || el.p1.value.length === 6;
+    el.p1.value = el.p1.value.replace(/[- ]/g, "");
+    if (done) el.p2.focus();
+  });
+  el.p2.addEventListener("input", () => { if (el.p2.value.length === 3) el.p3.focus(); });
+  el.vin.addEventListener("input", () => {
+    el.vin.value = el.vin.value.toUpperCase().replace(/\s/g, "");
+    const x = el.vin.value;
+    $("#vinNote", form).textContent = !x ? "" : /[IOQ]/.test(x) ? "تنبيه: رقم الهيكل لا يحتوي عادة على I أو O أو Q" : x.length < 17 ? `${x.length} من 17 خانة` : "";
+  });
+  return fill;
+}
+
+function readVehicle(form, before = {}) {
+  const f = values(form);
+  const e = data.engines.get(f.engineId);
+  const keep = f.engineId && f.engineId === before.engineId;
+  const parts = [f.p1, f.p2, f.p3];
+  return {
+    customerName: f.customerName, phone: f.phone, plateParts: parts, plate: parts.filter(Boolean).join("-"),
+    vin: f.vin, brand: f.brand, model: f.model, year: f.year, color: f.color, km: f.km,
+    engineId: f.engineId,
+    engineName: keep ? before.engineName : e ? engineName(e) : "",
+    injection: keep ? before.injection : e ? e.system || "" : ""
+  };
+}
+
+function customerFor(v) {
+  const found = list("customers").find(c => norm(c.name) === norm(v.customerName) && norm(c.phone) === norm(v.phone));
+  if (found) return found.id;
+  const id = newId("customers");
+  save("customers", id, { name: v.customerName, phone: v.phone });
+  return id;
+}
+
+/* ---------- damage diagram (4 sides) ---------- */
+const SIDE_BODY = '<path d="M15 80 Q15 62 45 58 L75 33 Q80 28 95 28 L150 28 Q162 28 172 38 L194 58 Q215 62 215 78 L215 88 L15 88Z"/><path d="M82 35 L62 56 L112 56 L112 35Z M120 35 L120 56 L180 56 L160 37Z" fill="#ccc"/><circle cx="57" cy="90" r="17" fill="#555"/><circle cx="173" cy="90" r="17" fill="#555"/>';
+const END_BODY = rear => `<path d="M55 100 L55 65 L75 30 Q80 24 90 24 L140 24 Q150 24 155 30 L175 65 L175 100Z"/><path d="M80 33 L68 60 L162 60 L150 33Z" fill="#ccc"/><rect x="62" y="100" width="22" height="14" fill="#555"/><rect x="146" y="100" width="22" height="14" fill="#555"/><g fill="${rear ? "#d66" : "#fff"}"><rect x="62" y="70" width="24" height="12"/><rect x="144" y="70" width="24" height="12"/></g>${rear ? '<rect x="95" y="76" width="40" height="12" fill="#fff"/>' : '<path d="M95 74H135 M95 80H135 M95 86H135"/>'}`;
+const VIEWS = [
+  ["left", "الجانب الأيسر", SIDE_BODY],
+  ["right", "الجانب الأيمن", `<g transform="translate(230 0) scale(-1 1)">${SIDE_BODY}</g>`],
+  ["front", "الأمام", END_BODY(false)],
+  ["rear", "الخلف", END_BODY(true)]
+];
+const KINDS = { scratch: ["خدش", "#e68a00"], dent: ["ضربة", "#d00000"] };
+
+function drawViews(damages) {
+  return `<div class="views">${VIEWS.map(([key, title, body]) => `<figure>${title}<svg viewBox="0 0 230 125" data-view="${key}"><g fill="#fff" stroke="#222" stroke-width="2">${body}</g>${
+    damages.map((d, i) => d.view !== key ? "" : `<circle cx="${+d.x}" cy="${+d.y}" r="9" fill="${KINDS[d.kind]?.[1] || "#d00000"}"/><text x="${+d.x}" y="${+d.y + 4}" font-size="11" text-anchor="middle" fill="#fff">${i + 1}</text>`).join("")}</svg></figure>`).join("")}</div>`;
+}
+const damageText = d => d.map((x, i) => `${i + 1}. ${KINDS[x.kind]?.[0] || ""} - ${VIEWS.find(v => v[0] === x.view)?.[1] || ""}${x.note ? ": " + x.note : ""}`).join("\n");
+
+function damageEditor(box, damages) {
+  let kind = "scratch";
+  const draw = () => {
+    box.innerHTML = `<div class="muted">اختر النوع ثم المس مكان الضرر على المجسم.</div><div class="row">${Object.entries(KINDS).map(([k, [t]]) => `<button type="button" data-kind="${k}" class="${k === kind ? "on" : "alt"}">${t}</button>`).join("")}</div><div style="height:8px"></div>${drawViews(damages)}
+    ${damages.map((d, i) => `<div class="row" style="align-items:center"><span>${i + 1}. ${KINDS[d.kind]?.[0]}</span><input data-note="${i}" value="${esc(d.note)}" placeholder="ملاحظة" style="flex:1;width:auto"><button type="button" class="alt" data-del="${i}">✕</button></div>`).join("")}`;
+    box.querySelectorAll("[data-kind]").forEach(b => b.onclick = () => { kind = b.dataset.kind; draw(); });
+    box.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { damages.splice(+b.dataset.del, 1); draw(); });
+    box.querySelectorAll("[data-note]").forEach(i => i.oninput = () => damages[+i.dataset.note].note = i.value);
+    box.querySelectorAll("svg").forEach(svg => svg.onclick = e => {
+      const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+      damages.push({ view: svg.dataset.view, x: Math.round(p.x), y: Math.round(p.y), kind, note: "" }); draw();
+    });
+  };
+  draw();
+}
+
+/* ---------- intake ---------- */
+function intakePage() {
+  const damages = [];
+  app.innerHTML = `<form id="f"><div class="card"><h2>استقبال سيارة جديدة</h2>${vehicleFields()}<div id="dup"></div></div>
+  <div class="card"><h3>الخدوش والضربات</h3><div id="dmg"></div></div>
+  <div class="card">${field("dateIn", "تاريخ الدخول", today(), 'type="date" required')}${area("complaint", "شكوى الزبون")}
+  <div class="row"><button>حفظ السيارة</button></div></div></form>`;
+  const form = $("#f");
+  const fill = bindVehicleForm(form);
+  damageEditor($("#dmg"), damages);
+  const duplicate = () => {
+    const v = readVehicle(form);
+    return list("vehicles").find(x => (v.vin && norm(x.vin) === norm(v.vin)) || (v.plate && norm(x.plate) === norm(v.plate)));
+  };
+  form.addEventListener("input", () => {
+    const d = duplicate();
+    $("#dup").innerHTML = d ? `<div class="warn">هذه اللوحة أو رقم الهيكل مسجلان (${esc(d.customerName)}). <a class="btn" href="#vehicle/${esc(d.id)}">فتح ملفها وإضافة زيارة</a></div>` : "";
+  });
+  onData = () => fill();
+  form.onsubmit = e => {
+    e.preventDefault();
+    const v = readVehicle(form), f = values(form);
+    if (!v.plate && !v.vin) return toast("أدخل لوحة الترقيم أو رقم الهيكل");
+    if (duplicate() && !confirm("توجد سيارة بنفس اللوحة أو رقم الهيكل. هل تريد إنشاء سجل جديد منفصل؟")) return;
+    const id = newId("vehicles");
+    save("vehicles", id, { ...v, customerId: customerFor(v), createdAt: Date.now() });
+    save("jobs", newId("jobs"), { vehicleId: id, dateIn: f.dateIn, dateOut: "", status: "open", complaint: f.complaint, faults: "", repairs: "", parts: "", damages, createdAt: Date.now() });
+    toast("تم الحفظ"); location.hash = "vehicle/" + id;
+  };
+}
+
+/* ---------- archive ---------- */
+function archivePage() {
+  app.innerHTML = `<input id="q" placeholder="ابحث: لوحة، زبون، هاتف، VIN، محرك، عطل، قطعة"><div id="results" style="margin-top:12px"></div>`;
+  const draw = () => {
+    const q = norm($("#q").value);
+    const found = list("vehicles").filter(v => {
+      const jobs = list("jobs").filter(j => j.vehicleId === v.id);
+      return !q || [v.plate, v.customerName, v.phone, v.vin, v.brand, v.model, v.engineName, v.injection,
+        ...jobs.flatMap(j => [j.complaint, j.faults, j.repairs, j.parts])].some(x => norm(x).includes(q));
+    }).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    $("#results").innerHTML = found.map(v => `<a class="item card" href="#vehicle/${esc(v.id)}"><b><span class="ltr">${esc(v.plate || v.vin)}</span></b> — ${esc(v.customerName)}<div class="muted"><span class="ltr">${esc(v.brand)} ${esc(v.model)} ${esc(v.year)} ${esc(v.engineName)}</span></div></a>`).join("")
+      || `<div class="card muted">${loaded.vehicles ? "لا توجد نتائج" : "جارٍ التحميل…"}</div>`;
+  };
+  $("#q").oninput = draw; onData = draw; draw();
+}
+
+/* ---------- vehicle file ---------- */
+function vehiclePage(id) {
+  const v = data.vehicles.get(id);
+  if (!v || !loaded.jobs || !loaded.engines) {
+    app.innerHTML = `<div class="card">${loaded.vehicles && !v ? "السجل غير موجود" : "جارٍ التحميل…"}</div>`;
+    onData = () => { const x = data.vehicles.get(id); if (x && loaded.jobs && loaded.engines) vehiclePage(id); };
+    return;
+  }
+  onData = null;
+  const jobs = list("jobs").filter(j => j.vehicleId === id).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  app.innerHTML = `<form id="vf" class="card"><h2><span class="ltr">${esc(v.plate || v.vin)}</span> — ${esc(v.customerName)}</h2>
+  <details><summary>بيانات السيارة (تعديل)</summary>${vehicleFields(v)}<div class="row"><button>حفظ التعديل</button>${isAdmin() ? '<button type="button" class="alt" id="delV">حذف السيارة</button>' : ""}</div></details>
+  <div class="muted">المحرك: <span class="ltr">${esc(v.engineName || "غير مسجل")}</span> — الحقن: <span class="ltr">${esc(v.injection || "غير مسجل")}</span></div></form>
+  <div class="row" style="margin-bottom:12px"><button id="addJob">＋ زيارة جديدة</button></div><div id="jobs"></div>`;
+  const vf = $("#vf"); bindVehicleForm(vf, v);
+  const stores = [], saveVisits = () => stores.forEach(f => f());
+  vf.onsubmit = e => {
+    e.preventDefault();
+    const now = readVehicle(vf, v), diff = changed(now, v);
+    if ("customerName" in diff || "phone" in diff) diff.customerId = customerFor(now);
+    if (Object.keys(diff).length) save("vehicles", id, diff);
+    saveVisits(); toast("تم الحفظ"); vehiclePage(id);
+  };
+  if (isAdmin()) $("#delV").onclick = () => {
+    if (!confirm("حذف السيارة وكل زياراتها نهائيا؟")) return;
+    jobs.forEach(j => remove("jobs", j.id)); remove("vehicles", id); location.hash = "archive";
+  };
+  $("#addJob").onclick = () => {
+    saveVisits();
+    save("jobs", newId("jobs"), { vehicleId: id, dateIn: today(), dateOut: "", status: "open", complaint: "", faults: "", repairs: "", parts: "", damages: [], createdAt: Date.now() });
+    vehiclePage(id);
+  };
+  jobs.forEach((j, n) => {
+    const form = document.createElement("form"); form.className = "card";
+    const damages = structuredClone(j.damages || []);
+    form.innerHTML = `<details ${n === 0 ? "open" : ""}><summary><b>زيارة ${esc(j.dateIn)}</b> <span class="tag ${j.status === "done" ? "ok" : ""}">${j.status === "done" ? "منتهية" : "قيد العمل"}</span></summary>
+    <div class="grid">${field("dateIn", "تاريخ الدخول", j.dateIn, 'type="date" required')}${field("dateOut", "تاريخ الخروج", j.dateOut, 'type="date"')}
+    <div><label>الحالة</label><select name="status"><option value="open">قيد العمل</option><option value="done" ${j.status === "done" ? "selected" : ""}>منتهية</option></select></div></div>
+    ${area("complaint", "شكوى الزبون", j.complaint)}${area("faults", "الأعطال", j.faults)}${area("repairs", "الإصلاحات", j.repairs)}${area("parts", "قطع الغيار", j.parts)}
+    <h3>الخدوش والضربات</h3><div class="dmg"></div>
+    <div class="row"><button>حفظ الزيارة</button><button type="button" class="alt" data-act="print">طباعة / PDF</button><button type="button" class="alt" data-act="wa">واتساب</button>${isAdmin() ? '<button type="button" class="alt" data-act="del">حذف</button>' : ""}</div></details>`;
+    $("#jobs").append(form);
+    damageEditor($(".dmg", form), damages);
+    let before = j;
+    const store = () => {
+      const now = { ...values(form), damages: structuredClone(damages) };
+      delete now.engineId;
+      const diff = changed(now, before);
+      if (Object.keys(diff).length) { save("jobs", j.id, diff); before = { ...before, ...diff }; }
+      return before;
+    };
+    stores.push(store);
+    form.onsubmit = e => { e.preventDefault(); store(); toast("تم حفظ الزيارة"); };
+    form.querySelectorAll("[data-act]").forEach(b => b.onclick = () => {
+      if (b.dataset.act === "del") { if (confirm("حذف هذه الزيارة؟")) { stores.splice(stores.indexOf(store), 1); saveVisits(); remove("jobs", j.id); vehiclePage(id); } return; }
+      if (!form.reportValidity()) return;
+      b.dataset.act === "print" ? printReport(data.vehicles.get(id), store()) : whatsapp(data.vehicles.get(id), store());
+    });
+  });
+}
+
+/* ---------- report: engine section shows name and injection system only ---------- */
+const reportRows = (v, j) => [
+  ["الزبون", v.customerName], ["الهاتف", v.phone], ["السيارة", `${v.brand} ${v.model} ${v.year}`], ["اللوحة", v.plate], ["VIN", v.vin],
+  ["المحرك", v.engineName || "غير مسجل"], ["نظام الحقن", v.injection || "غير مسجل"],
+  ["الدخول", j.dateIn], ["الخروج", j.dateOut], ["الحالة", j.status === "done" ? "منتهية" : "قيد العمل"],
+  ["الشكوى", j.complaint], ["الأعطال", j.faults], ["الإصلاحات", j.repairs], ["قطع الغيار", j.parts], ["الأضرار عند الاستقبال", damageText(j.damages || [])]
+].filter(r => r[1]);
+function printReport(v, j) {
+  $("#print").innerHTML = `<h2 dir="ltr">ULTRA DIESEL SERVICE</h2><table>${reportRows(v, j).map(([a, b]) => `<tr><td>${a}</td><td><bdi>${esc(b)}</bdi></td></tr>`).join("")}</table>${j.damages?.length ? drawViews(j.damages) : ""}`;
+  window.print();
+}
+function whatsapp(v, j) {
+  let phone = (v.phone || "").replace(/\D/g, "");
+  if (phone.startsWith("00")) phone = phone.slice(2); else if (phone.startsWith("0")) phone = "213" + phone.slice(1);
+  const text = "ULTRA DIESEL SERVICE\n" + reportRows(v, j).filter(r => r[0] !== "الهاتف").map(([a, b]) => `${a}: ${b}`).join("\n");
+  window.open(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`, "_blank");
+}
+
+/* ---------- engines ---------- */
+const ENGINE_FIELDS = [["brand", "الماركة *"], ["model", "الطراز *"], ["generation", "الجيل"], ["years", "السنوات"], ["capacity", "السعة *"], ["code", "رمز المحرك"], ["power", "القوة"], ["cylinders", "عدد الأسطوانات"], ["system", "نظام الحقن"], ["injectorRef", "مرجع البخاخ"], ["pumpRef", "مرجع المضخة"], ["source", "المصدر"]];
+function enginesPage() {
+  let editing = null;
+  app.innerHTML = `<form id="ef" class="card"><details><summary id="eTitle">＋ إضافة محرك</summary><div class="grid">${ENGINE_FIELDS.map(([k, l]) => field(k, l, "", `dir="auto" ${["brand", "model", "capacity"].includes(k) ? "required" : ""} ${k === "system" ? 'list="systems"' : ""}`)).join("")}</div>
+  <datalist id="systems"><option value="Bosch"><option value="Siemens"><option value="Siemens / Continental"><option value="Delphi"><option value="Denso"></datalist>
+  <label><input type="checkbox" name="verified" style="width:auto"> مؤكد من مصدر موثوق</label>
+  <div class="row"><button>حفظ المحرك</button><button type="button" class="alt" id="eCancel">إلغاء</button></div></details></form>
+  <div class="row" style="margin-bottom:12px"><button class="alt" id="seed">إضافة أمثلة Peugeot 207 (غير مؤكدة)</button></div>
+  <input id="q" placeholder="ابحث: الاسم، الرمز، السعة، النظام"><div id="results" style="margin-top:12px"></div>`;
+  const form = $("#ef");
+  const reset = () => { editing = null; form.reset(); $("#eTitle").textContent = "＋ إضافة محرك"; $("details", form).open = false; };
+  $("#eCancel").onclick = reset;
+  form.onsubmit = e => {
+    e.preventDefault();
+    const f = values(form); f.verified = !!f.verified;
+    if (f.verified && !f.source) return toast("اكتب المصدر قبل تحديد المحرك كمؤكد");
+    save("engines", editing?.id || newId("engines"), editing ? changed(f, { verified: false, ...editing }) : f);
+    toast("تم حفظ المحرك"); reset(); draw();
+  };
+  $("#seed").onclick = () => {
+    if (!loaded.engines) return toast("انتظر تحميل البيانات");
+    let n = 0;
+    [["bosch-14", "1.4 HDi", "Bosch"], ["siemens-14", "1.4 HDi", "Siemens"], ["continental-16", "1.6 HDi", "Siemens / Continental"]].forEach(([key, capacity, system]) => {
+      const id = "peugeot207-" + key;
+      if (data.engines.has(id)) return;
+      save("engines", id, { brand: "Peugeot", model: "207", capacity, system, code: "", source: "حسب صاحب الورشة", verified: false }); n++;
+    });
+    toast(n ? `أضيف ${n}` : "الأمثلة موجودة"); draw();
+  };
+  const draw = () => {
+    const q = norm($("#q").value);
+    const found = list("engines").filter(e => !q || [engineLabel(e), e.brand + e.model, e.code, e.capacity, e.system].some(x => norm(x).includes(q)))
+      .sort((a, b) => engineLabel(a).localeCompare(engineLabel(b)));
+    $("#results").innerHTML = found.map(e => `<div class="card"><b class="ltr">${esc(e.brand)} ${esc(e.model)} — ${esc(engineName(e))}</b> <span class="tag ${e.verified ? "ok" : ""}">${e.verified ? "مؤكد" : "غير مؤكد"}</span>
+      ${ENGINE_FIELDS.filter(([k]) => !["brand", "model", "capacity", "code"].includes(k) && e[k]).map(([k, l]) => `<div class="muted">${l}: <bdi>${esc(e[k])}</bdi></div>`).join("")}
+      <div class="row"><button class="alt" data-edit="${esc(e.id)}">تعديل</button>${isAdmin() ? `<button class="alt" data-del="${esc(e.id)}">حذف</button>` : ""}</div></div>`).join("")
+      || `<div class="card muted">${loaded.engines ? "لا توجد محركات" : "جارٍ التحميل…"}</div>`;
+    app.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => {
+      editing = { ...data.engines.get(b.dataset.edit) };
+      ENGINE_FIELDS.forEach(([k]) => form.elements[k].value = editing[k] || "");
+      form.elements.verified.checked = !!editing.verified;
+      $("#eTitle").textContent = "تعديل محرك"; $("details", form).open = true; scrollTo(0, 0);
+    });
+    app.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { if (confirm("حذف هذا المحرك؟")) { remove("engines", b.dataset.del); draw(); } });
+  };
+  $("#q").oninput = draw; onData = draw; draw();
+}
+
+/* ---------- backup: import only adds missing records, never overwrites ---------- */
+function validBackup(b) {
+  if (b?.app !== "ultra-diesel-service" || b.version !== 1) return false;
+  const text = (o, keys) => keys.every(k => typeof o[k] === "string");
+  const need = {
+    customers: o => text(o, ["name"]), vehicles: o => text(o, ["customerName", "brand", "model"]),
+    jobs: o => text(o, ["vehicleId", "dateIn"]) && (o.damages === undefined || (Array.isArray(o.damages) && o.damages.every(d => d && Number.isFinite(d.x) && Number.isFinite(d.y)))),
+    engines: o => text(o, ["brand", "model", "capacity"])
+  };
+  return COLS.every(c => Array.isArray(b[c]) && b[c].every(o => o && typeof o.id === "string" && /^[A-Za-z0-9_-]{1,100}$/.test(o.id) && need[c](o)));
+}
+function backupPage() {
+  app.innerHTML = `<div class="card"><h2>النسخ الاحتياطي</h2><p class="muted">ملف واحد يضم الزبائن والسيارات والزيارات والمحركات. فيه بيانات خاصة، فلا ترفعه إلى GitHub.</p><div class="row"><button id="exp">تصدير نسخة</button></div></div>
+  <div class="card"><h3>استعادة</h3><p class="muted">تُضاف السجلات الناقصة فقط، ولا يُستبدل أي سجل موجود.</p><input type="file" id="imp" accept=".json,application/json"></div>
+  <div class="card"><div>${esc(me.name)} — ${isAdmin() ? "مدير" : "عضو"}</div><div class="row"><button class="alt" id="out">تسجيل الخروج</button></div></div>`;
+  $("#exp").onclick = () => {
+    if (!COLS.every(c => loaded[c])) return toast("انتظر تحميل كل البيانات");
+    const backup = { app: "ultra-diesel-service", version: 1, date: new Date().toISOString(), ...Object.fromEntries(COLS.map(c => [c, list(c)])) };
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 1)], { type: "application/json" }));
+    a.download = `ultra-diesel-backup-${today()}.json`; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  };
+  $("#imp").onchange = async e => {
+    const file = e.target.files[0]; e.target.value = "";
+    if (!file) return;
+    if (!COLS.every(c => loaded[c])) return toast("انتظر تحميل كل البيانات");
+    let b; try { b = JSON.parse(await file.text()); } catch { return toast("الملف تالف"); }
+    if (!validBackup(b)) return toast("الملف ليس نسخة احتياطية صالحة. لم يتغير شيء.");
+    const missing = COLS.flatMap(c => b[c].filter(o => !data[c].has(o.id)).map(o => [c, o]));
+    if (!missing.length) return toast("كل السجلات موجودة");
+    if (!confirm(`ستتم إضافة ${missing.length} سجل. متابعة؟`)) return;
+    for (let i = 0; i < missing.length; i += 400) {
+      const batch = writeBatch(db);
+      missing.slice(i, i + 400).forEach(([c, o]) => batch.set(doc(db, c, o.id), o));
+      batch.commit().catch(writeError);
+    }
+    toast("تمت الإضافة");
+  };
+  $("#out").onclick = () => signOut(auth);
+}
+</script>
+</body>
+</html>
