@@ -20,9 +20,8 @@ nav a{flex:1;text-align:center;padding:13px 4px;color:#bbb;text-decoration:none;
 nav a.on{color:#fff;background:#b30000}
 nav[hidden]{display:none}
 nav a{font-size:13px!important;padding-inline:2px!important}
-details.info summary{cursor:pointer;font-weight:bold;font-size:16px}
-details.info ul,details.info ol{margin:10px 0;padding-inline-start:22px;line-height:1.7}
-.chips .tag{font-size:14px;padding:6px 12px}
+.system{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:16px 4px;border-bottom:1px solid #8886;font-size:18px}
+.system:last-child{border-bottom:0}
 main{max-width:760px;margin:auto;padding:14px}
 .card{background:#181818;border:1px solid #2e2e2e;border-radius:12px;padding:14px;margin-bottom:12px}
 h2{font-size:18px;margin:4px 0 12px;color:#ff4b45}
@@ -74,7 +73,8 @@ button:disabled{opacity:.5}
  #print .title{text-align:center;font-size:17px;margin:6px 0 10px}
  #print .sign{display:flex;justify-content:space-between;gap:30px;margin-top:22px}
  #print .sign div{flex:1;border-bottom:1px solid #555;padding-bottom:46px;font-weight:bold}
- #print .foot{text-align:center;margin-top:14px;border-top:1px solid #888;padding-top:6px}
+ #print .foot{text-align:center;margin-top:14px;border-top:1px solid #888;padding-top:6px;font-size:12px;line-height:1.6;break-inside:avoid}
+ #print .foot a{color:#000;text-decoration:none}
 }
 @media screen{
  html{color-scheme:dark}
@@ -170,102 +170,10 @@ function setTheme(mode) {
 }
 lightSystem.addEventListener("change", () => setTheme(theme));
 
-/* ---------- injection guide: summarised from the workshop's own website ---------- */
-const SITE = { url: "https://ultradieselservice.com/", read: "2026-11-29" };
-const en = t => `<bdi dir="ltr">${t}</bdi>`;
-const tags = names => `<div class="chips" dir="ltr">${names.split(",").map(n => `<span class="tag">${n}</span>`).join("")}</div>`;
-const points = (items, tag = "ul") => `<${tag}>${items.map(i => `<li>${i}</li>`).join("")}</${tag}>`;
-const GUIDE = [
-  ["أنظمة حقن الوقود", `${tags("Bosch,Delphi,Denso,Continental,VDO")}
-    <p class="muted">ويذكر الموقع أيضا ${en("Siemens VDO")} و ${en("CAT")}.</p>
-    ${points([`حاقنات ${en("Common Rail")} كهرومغناطيسية وبيزو: ${en("Bosch, Delphi, Denso, Continental")}`,
-      `مضخات الضغط العالي ${en("(HP) Common Rail")} ومضخات الحقن`,
-      `المضخة الحاقنة ${en("(Injecteur-pompe)")} للشاحنات والحافلات وآليات الأشغال`])}`],
-  ["المحركات حسب الموقع", `<h3>${en("1.5 dCi")}</h3>
-    ${points([`العلامات: ${en("Renault, Dacia")}`, `الأنواع: ${en("Clio, Symbol, Logan, Sandero, Duster, Kangoo, Mégane")}`,
-      `الحاقنات: ${en("Delphi")} أو ${en("Continental (Siemens VDO)")} حسب سنة الصنع والإصدار`])}
-    <h3>${en("1.6 HDi / 2.0 HDi")}</h3>
-    ${points([`العلامات: ${en("Peugeot, Citroën")}`, `الأنواع: ${en("206, 207, 301, 308, Partner, Berlingo, Expert, Jumpy, Boxer")}`,
-      `النظام: ${en("Bosch")} أو ${en("Delphi")} أو ${en("Continental")} حسب السعة وسنة الصنع ومعيار الانبعاثات`])}
-    <h3>${en("1.6 TDI / 2.0 TDI")}</h3>
-    ${points([`العلامات: ${en("Volkswagen, Seat, Skoda")}`, `أنواع ${en("Volkswagen")} المذكورة: ${en("Golf, Polo, Caddy, Passat")}`,
-      "الحاقنات تختلف حسب السنة والإصدار، ولا يحدد الموقع الشركة المصنعة"])}
-    <h3>محركات أخرى</h3>
-    ${points([`${en("1.9 dCi")} و ${en("Renault Master")} (دون تفاصيل في الموقع)`, "محرك غير مذكور؟ يُرسل مرجع القطعة عبر الواتساب"])}
-    <div class="warn">معلومات عامة حسب عائلة المحرك. حدّد القطعة بمرجعها قبل أي طلب.</div>`],
-  ["العلامات: السيارات الخفيفة", tags("Volkswagen,Audi,Mercedes-Benz,SEAT,Renault,Peugeot,Citroën,Fiat,Toyota,Nissan,Hyundai,Kia")],
-  ["العلامات: الشاحنات والآليات", `<h3>الوزن الثقيل</h3>${tags("Renault Trucks,Mercedes-Benz,MAN,Volvo,Scania,Iveco,DAF,JAC")}
-    <h3>آليات الأشغال</h3>${tags("Caterpillar,Komatsu,Hitachi")}
-    <h3>الجرارات</h3>${tags("John Deere")}<h3>المحركات</h3>${tags("Perkins")}
-    <p class="muted">العلامات ملك لأصحابها، والورشة مستقلة عن الشركات المصنعة.</p>`],
-  ["التشخيص والخدمات", points([
-    "تشخيص نظام الحقن: قراءة الأعطال وقياس الراجع (Retour) وفحص ضغط المسطرة (Rail) قبل الفك",
-    "حاقنات Common Rail: اختبار وتنظيف وإصلاح ومعايرة",
-    "مراقبة وإصلاح مضخات الحقن ومضخات الضغط العالي",
-    "الشاحنات والحافلات وآليات الأشغال: الحاقنات والمضخات الحاقنة وأنظمة الحقن",
-    "اختبار كل قطعة منفردة، والنتيجة: سليمة أو قابلة للإصلاح أو يجب تغييرها",
-    "القطعة الخارجة عن اختصاص الورشة يُبلَّغ عنها فورا",
-    "بعد الإصلاح يُفحص التدفق والرش والإحكام (عدم التسرب)",
-    "نصائح حول جودة الوقود والترشيح والصيانة"])],
-  ["مضخات الضغط العالي", points([
-    "المضخة تغذي المسطرة التي تغذي الحاقنات؛ ودون ضغطها لا يعمل أي حاقن",
-    "الوقود الملوث أو المخلوط بالماء يتلف الدورة كلها",
-    "المضخة المتآكلة قد ترسل جزيئات إلى الحاقنات، ويُنصح بمعالجة المضخة والحاقنات معا",
-    "تُحدَّد المضخة بدقة أولا، ثم تُشخَّص مع الحاقنات",
-    "قبل إعادة التركيب: مصفاة وقود جديدة، وتفريغ فاصل الماء (Décanteur)، وخزان سليم"])],
-  ["مراحل العمل", `${points([
-    "الاستلام: إيداع في الورشة أو شحن من ولاية أخرى (يُنسق عبر الواتساب)",
-    "التشخيص: اختبار كل قطعة منفردة",
-    "عرض سعر مكتوب: العطل والتكلفة والمدة ونوع القطعة (أصلية أو بديلة عالية الجودة)",
-    "الإصلاح: لا يبدأ إلا بعد موافقة الزبون",
-    "التسليم: قطع مفحوصة وجاهزة للتركيب"], "ol")}
-    <p>لطلب عرض سعر: اذكر السيارة وسنة الصنع ونوع المحرك وعدد القطع.</p>
-    <p>يمكن إحضار السيارة كاملة أو القطع فقط. وإذا كان الحاقن غير قابل للإصلاح يُبلَّغ الزبون قبل أي مصاريف إصلاح.</p>`],
-  ["المدة والأسعار والضمان", points([
-    "إصلاح الحاقنات: عادة من 48 إلى 72 ساعة، وتُؤكد المدة في عرض السعر",
-    "مدة المضخات حسب النوع وحجم الإصلاح",
-    "الأسعار غير منشورة في الموقع: تُحدد في عرض السعر، وقائمة المهنيين عند الطلب",
-    "الضمان: من شهر إلى شهرين حسب القطعة، ويشمل العمل والقطع المستبدلة",
-    "لا يشمل الضمان الضرر الناتج عن وقود ملوث أو يحتوي على الماء",
-    "ضمان المضخة مشروط بتحضير دورة الوقود قبل التركيب"])],
-  ["الوقاية", points([
-    "تغيير مصفاة الوقود في موعدها",
-    "تفريغ فاصل الماء (Décanteur) بانتظام",
-    "التزود من محطات موثوقة",
-    "ترشيح الوقود عند ملء الخزانات، لأن الماء والشوائب تدخل أثناء النقل",
-    "فحص نظام الحقن عند أول عرض قبل أن تتضرر المضخة"])],
-  ["للورشات والشركات", points([
-    "الورشات: خدمة لزبائنها دون شراء طاولة اختبار، مع التزام بعدم الاتصال بزبائنها",
-    "الأساطيل والشركات: محاور واحد، ومدة معلنة قبل بدء العمل",
-    "عرض سعر مكتوب وفاتورة وملف المورّد عند الطلب",
-    "حساب مهني: يُرسل الطلب من نموذج الاتصال في الموقع مع اسم الشركة"])],
-  ["عن الورشة", points([
-    "متخصصة في حقن الديزل فقط، من السيارة النفعية إلى آليات الأشغال",
-    "التشخيص قبل عرض السعر",
-    "تواصل مباشر بالعربية أو الفرنسية",
-    "بحسب الموقع: أكثر من 7000 زبون، وأكثر من 20000 قطعة مشخصة ومصلحة، وفحص 100% من القطع المصلحة قبل التسليم"])]
-];
+/* ---------- fuel injection systems ---------- */
+const SYSTEMS = [["Bosch", "بوش"], ["Delphi", "دلفي"], ["Siemens", "سيمانس"], ["Continental", "كونتيننتال"], ["Piezo", "بيزو"]];
 function infoPage() {
-  const link = (href, text) => `<a class="btn" href="${href}" target="_blank" rel="noopener">${text}</a>`;
-  app.innerHTML = `<div class="card"><h2>دليل حقن الديزل</h2><div class="muted">ملخص من موقع الورشة ${en("ultradieselservice.com")} بتاريخ ${en(SITE.read)}</div>
-    <input id="infoQ" placeholder="ابحث: Bosch، 207، ضمان..." style="margin-top:10px"></div>
-    <div id="guide">${GUIDE.map(([title, body], i) => `<details class="card info" ${i ? "" : "open"}><summary>${title}</summary>${body}</details>`).join("")}</div>
-    <div class="card muted" id="noInfo" hidden>لا توجد نتائج</div>
-    <div class="card"><h3>الاتصال بالورشة</h3>
-    <p dir="ltr">Haouch el Gazouz, Quartier Laarousi Hamoud, Khraicia 16091, Alger</p>
-    <p>قرب الدرارية والدويرة وبابا حسن وبئر توتة، وتخدم كل الولايات.</p>
-    <p>${en("+213 770 51 66 26")}<br>${en("info@ultradieselservice.com")}</p>
-    <p>السبت إلى الأربعاء: من 08:00 إلى 17:00<br>الخميس: من 08:00 إلى 13:30<br>الجمعة: مغلق</p>
-    <div class="row">${link("tel:+213770516626", "اتصال")}${link("https://wa.me/213770516626", "واتساب")}${link("mailto:info@ultradieselservice.com", "بريد")}${link("https://maps.app.goo.gl/eBZHUhYCoNnkDgpu7", "الاتجاهات")}${link(SITE.url, "موقع الورشة")}</div></div>`;
-  const sections = [...app.querySelectorAll("#guide details")];
-  $("#infoQ").oninput = () => {
-    const q = norm($("#infoQ").value);
-    sections.forEach((d, i) => {
-      d.hidden = !!q && !norm(d.textContent).includes(q);
-      d.open = q ? !d.hidden : !i;
-    });
-    $("#noInfo").hidden = sections.some(d => !d.hidden);
-  };
+  app.innerHTML = `<div class="card"><h2>أنظمة حقن الوقود</h2>${SYSTEMS.map(([name, ar]) => `<div class="system"><b dir="ltr">${name}</b><span>${ar}</span></div>`).join("")}</div>`;
 }
 
 /* ---------- sign in ---------- */
@@ -875,9 +783,17 @@ const reportRows = (v, j) => [
   ["العامل المكلف", j.worker], ["الشكوى", j.complaint], ["الأعطال", j.faults], ["الإصلاحات", j.repairs], ["قطع الغيار", j.parts], ["الأضرار عند الاستقبال", damageText(j.damages || [])]
 ].filter(r => r[1]);
 // Workshop identity, as printed on its business card.
-const SHOP = { name: "ULTRA DIESEL SERVICE", phone: "0770 51 66 26", web: "www.ultradieselservice.com", social: "Ultradieselservice", ar: "تشخيص وتصليح أنظمة حقن الديزل", fr: "Diagnostic et réparation des systèmes d'injection diesel" };
+const SHOP = { name: "ULTRA DIESEL SERVICE", phone: "0770 51 66 26", email: "info@ultradieselservice.com", web: "www.ultradieselservice.com", address: "Haouch el Gazouz, Quartier Laarousi Hamoud, Khraicia 16091, Alger", map: "https://maps.app.goo.gl/eBZHUhYCoNnkDgpu7", social: "Ultradieselservice", ar: "تشخيص وتصليح أنظمة حقن الديزل", fr: "Diagnostic et réparation des systèmes d'injection diesel" };
 $("link[rel=icon]")?.remove();
 document.head.append(Object.assign(document.createElement("link"), { rel: "icon", href: $("#logo").src }));
+// Workshop contact details printed and sent with every customer document: label, value, link.
+const contacts = () => [
+  ["هاتف / واتساب", SHOP.phone, "tel:+213" + SHOP.phone.replace(/\D/g, "").slice(1)],
+  ["البريد الإلكتروني", SHOP.email, "mailto:" + SHOP.email],
+  ["الموقع الإلكتروني", SHOP.web, "https://" + SHOP.web],
+  ["العنوان", SHOP.address, ""],
+  ["الاتجاهات", SHOP.map, SHOP.map]
+];
 const receiptNumber = j => `${j.dateIn.replaceAll("-", "")}-${new Date(j.createdAt || 0).toTimeString().slice(0, 8).replaceAll(":", "")}`;
 // The receipt records the state of the car when it arrived: no repairs or parts.
 const receiptRows = (v, j) => [["رقم الوصل", receiptNumber(j)], ...reportRows(v, j).filter(r => !["الخروج", "الحالة", "الإصلاحات", "قطع الغيار"].includes(r[0]))];
@@ -887,7 +803,7 @@ async function printDocument(title, rows, damages, receipt) {
   <div class="title"><b>${title}</b></div>
   <table>${rows.map(([a, b]) => `<tr><td>${a}</td><td><bdi>${esc(b)}</bdi></td></tr>`).join("")}</table>${receipt || damages.length ? drawViews(damages) : ""}
   ${receipt ? '<div class="sign"><div>توقيع الزبون</div><div>توقيع الورشة</div></div>' : ""}
-  <div class="foot">هاتف / واتساب: <bdi dir="ltr">${SHOP.phone}</bdi> · <bdi dir="ltr">${SHOP.web}</bdi> · <bdi dir="ltr">${SHOP.social}</bdi></div>`;
+  <div class="foot">${contacts().map(([a, b, href]) => `<div>${a}: <bdi dir="ltr">${href ? `<a href="${href}">${b}</a>` : b}</bdi></div>`).join("")}<div><bdi dir="ltr">${SHOP.social}</bdi></div></div>`;
   await $("#print img").decode().catch(() => {});
   window.print();
 }
@@ -904,7 +820,7 @@ function waPhone(value) {
 const reportIntro = j => j.status === "done" ? "هذا تقرير سيارتكم بعد انتهاء الأشغال:" : "لقد استلمنا سيارتكم في الورشة، وهذا تقرير الاستلام:";
 function reportText(v, j) {
   const rows = reportRows(v, j).filter(r => !["الزبون", "الهاتف", "الأضرار عند الاستقبال"].includes(r[0]));
-  return `*ULTRA DIESEL SERVICE*\nالسلام عليكم ${v.customerName}،\n${reportIntro(j)}\n\n${rows.map(([a, b]) => `*${a}:* ${iso(b)}`).join("\n")}\n\n*الخدوش والضربات عند الاستلام:*\n${damageText(j.damages || []) || "لم تسجل أضرار"}\n\nشكرا لثقتكم.\nهاتف الورشة: ${iso(SHOP.phone)}\n${SHOP.web}`;
+  return `*ULTRA DIESEL SERVICE*\nالسلام عليكم ${v.customerName}،\n${reportIntro(j)}\n\n${rows.map(([a, b]) => `*${a}:* ${iso(b)}`).join("\n")}\n\n*الخدوش والضربات عند الاستلام:*\n${damageText(j.damages || []) || "لم تسجل أضرار"}\n\nشكرا لثقتكم.\n\n*للتواصل مع الورشة:*\n${contacts().map(([a, b]) => `${a}:\n\u200E${b}`).join("\n")}`;
 }
 // WhatsApp opens with the message ready; the user presses send.
 function whatsapp(v, j) {
@@ -934,7 +850,7 @@ async function documentImage(title, rows, damages, receipt) {
   }));
   const logo = $("#logo"); await logo.decode();
   const text = 250, top = text + lines.length * 44 + 10, afterViews = top + 600, footer = afterViews + (receipt ? 150 : 20);
-  canvas.width = W; canvas.height = footer + 100;
+  canvas.width = W; canvas.height = footer + 50 + contacts().length * 38;
   c.fillStyle = "#fff"; c.fillRect(0, 0, W, canvas.height);
   c.drawImage(logo, pad, 25, 110, 110);
   c.fillStyle = "#222"; c.textAlign = "left"; c.font = font(40, "bold"); c.fillText(SHOP.name, pad + 135, 65);
@@ -955,7 +871,7 @@ async function documentImage(title, rows, damages, receipt) {
     });
   }
   c.fillStyle = "#d92027"; c.fillRect(pad, footer + 20, W - 2 * pad, 3);
-  c.fillStyle = "#222"; c.font = font(24); c.fillText(`هاتف / واتساب: ${iso(SHOP.phone)}  ·  ${iso(SHOP.web)}`, W / 2, footer + 65);
+  c.fillStyle = "#222"; c.font = font(24); contacts().forEach(([a, b], i) => c.fillText(`${a}: ${iso(b)}`, W / 2, footer + 60 + i * 38, W - 2 * pad));
   return new Promise(done => canvas.toBlob(done, "image/png"));
 }
 async function shareDocument(name, ...args) {
