@@ -1,0 +1,845 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#b30000">
+<title>ULTRA DIESEL SERVICE</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0d0d0d;color:#f2f2f2;font-family:system-ui,"Noto Sans Arabic",sans-serif;font-size:16px}
+header{background:linear-gradient(135deg,#000,#7a0000);border-bottom:3px solid #e10600;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+header b{letter-spacing:1px;direction:ltr}
+#sync{font-size:12px;color:#ffd0d0}
+nav{display:flex;position:sticky;top:0;background:#141414;z-index:5;border-bottom:1px solid #333}
+nav a{flex:1;text-align:center;padding:13px 4px;color:#bbb;text-decoration:none;font-size:14px}
+nav a.on{color:#fff;background:#b30000}
+main{max-width:760px;margin:auto;padding:14px}
+.card{background:#181818;border:1px solid #2e2e2e;border-radius:12px;padding:14px;margin-bottom:12px}
+h2{font-size:18px;margin:4px 0 12px;color:#ff4b45}
+h3{font-size:15px;margin:14px 0 8px;color:#ff8a85}
+label{display:block;font-size:13px;color:#bbb;margin:10px 0 4px}
+input,select,textarea{width:100%;padding:11px;border-radius:8px;border:1px solid #444;background:#0f0f0f;color:#fff;font:inherit}
+textarea{min-height:70px}
+input:focus,select:focus,textarea:focus{outline:2px solid #e10600}
+button,.btn{background:#c40000;color:#fff;border:0;border-radius:8px;padding:11px 15px;font:inherit;cursor:pointer;text-decoration:none;display:inline-block}
+button.alt{background:#333}
+button.on{outline:3px solid #fff}
+button:disabled{opacity:.5}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 10px}
+.plate{display:flex;gap:6px;direction:ltr}
+.plate input{text-align:center}
+.plate input:nth-child(1){flex:3}.plate input:nth-child(2){flex:2}.plate input:nth-child(3){flex:1.4}
+.ltr{direction:ltr;unicode-bidi:isolate;display:inline-block}
+.ac{position:relative}
+.ac input{scroll-margin-top:90px}
+.sugg{position:absolute;top:100%;left:0;right:0;z-index:10;max-height:230px;overflow-y:auto;background:#222;border:1px solid #e10600;border-radius:8px;margin-top:3px}
+.sugg button{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;background:none;border-bottom:1px solid #383838;border-radius:0;text-align:start}
+.sugg small{color:#aaa}
+.item{display:block;color:inherit;text-decoration:none}
+.muted{color:#999;font-size:13px}
+.warn{background:#3a2a00;border:1px solid #8a6500;border-radius:8px;padding:10px;margin-top:8px;font-size:14px}
+.tag{font-size:12px;border-radius:20px;padding:2px 9px;background:#444}
+.tag.ok{background:#14652f}
+.views{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.views figure{margin:0;background:#f4f4f4;border-radius:8px;color:#222;text-align:center;font-size:13px;padding:4px}
+.views svg{width:100%;height:auto;touch-action:manipulation}
+#toast{position:fixed;bottom:16px;left:16px;right:16px;max-width:500px;margin:auto;background:#222;border:1px solid #e10600;padding:12px;border-radius:10px;display:none;z-index:20}
+#print{display:none}
+@media print{
+ body{background:#fff;color:#000}
+ header,nav,main,#toast{display:none!important}
+ #print{display:block;padding:10px;font-size:13px}
+ #print table{width:100%;border-collapse:collapse;margin-bottom:10px}
+ #print td{border:1px solid #888;padding:5px;vertical-align:top;white-space:pre-wrap}
+ #print td:first-child{width:30%;font-weight:bold}
+ #print .views{grid-template-columns:repeat(4,1fr)}
+}
+</style>
+</head>
+<body>
+<header><b>ULTRA DIESEL SERVICE</b><span id="sync"></span></header>
+<nav id="nav" hidden>
+ <a href="#new">استقبال</a><a href="#archive">الأرشيف</a><a href="#engines">المحركات</a><a href="#backup">النسخ</a>
+</nav>
+<main id="app"><div class="card">جارٍ التحميل… (أول فتح يحتاج إنترنت)</div></main>
+<div id="print"></div>
+<div id="toast"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.17.0/firebase-app.js";
+import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut }
+  from "https://www.gstatic.com/firebasejs/12.17.0/firebase-auth.js";
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc,
+  getDoc, setDoc, deleteDoc, onSnapshot, writeBatch }
+  from "https://www.gstatic.com/firebasejs/12.17.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAr_j-QoJmHhvvUJz5MdqxOmKfZy4CCj9Y",
+  authDomain: "ultra-diesel-service.firebaseapp.com",
+  projectId: "ultra-diesel-service",
+  storageBucket: "ultra-diesel-service.firebasestorage.app",
+  messagingSenderId: "446728674921",
+  appId: "1:446728674921:web:c19c24e0a06d2929848cf8"
+};
+const fb = initializeApp(firebaseConfig);
+const auth = getAuth(fb);
+const db = initializeFirestore(fb, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+
+const COLS = ["customers", "vehicles", "jobs", "engines"];
+const data = Object.fromEntries(COLS.map(c => [c, new Map()]));
+const loaded = {}, pending = {};
+let me = null, unsubs = [];
+
+const $ = (s, r = document) => r.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+// Ignores case, spaces, dashes, French accents and Arabic hamza or vowel marks.
+const norm = v => String(v ?? "").normalize("NFD").replace(/[\u0300-\u036f\u064b-\u065f]/g, "").toLowerCase().replace(/[\s\-_.\/]/g, "");
+const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+const newId = c => doc(collection(db, c)).id;
+const isAdmin = () => me?.role === "admin";
+const list = c => [...data[c].values()];
+
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.style.display = "block"; clearTimeout(t.h); t.h = setTimeout(() => t.style.display = "none", 5000); }
+const writeError = e => toast("لم يُقبل الحفظ على الخادم: " + (e.code || e.message));
+
+// Writes are not awaited: offline, the promise resolves only after the server confirms.
+function save(col, id, fields) {
+  const obj = { ...data[col].get(id), ...fields, id, updatedAt: Date.now(), updatedBy: me.name };
+  data[col].set(id, obj);
+  setDoc(doc(db, col, id), { ...fields, id, updatedAt: obj.updatedAt, updatedBy: obj.updatedBy }, { merge: true }).catch(writeError);
+}
+function remove(col, id) { data[col].delete(id); deleteDoc(doc(db, col, id)).catch(writeError); }
+const changed = (now, before) => Object.fromEntries(Object.entries(now).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(before?.[k] ?? (Array.isArray(v) ? [] : ""))));
+
+/* ---------- sign in ---------- */
+const app = $("#app");
+function loginScreen(error = "") {
+  $("#nav").hidden = true;
+  app.innerHTML = `<div class="card"><h2>تسجيل الدخول</h2>
+  <p>ادخل بحساب Google. لا يرى البيانات إلا الأعضاء المقبولون.</p>
+  ${location.protocol === "file:" ? '<div class="warn">تسجيل الدخول لا يعمل بفتح الملف مباشرة من الهاتف. يجب رفعه أولا إلى GitHub Pages.</div>' : ""}
+  ${error ? `<div class="warn">${esc(error)}</div>` : ""}
+  <div class="row"><button id="login">الدخول بحساب Google</button></div></div>`;
+  $("#login").onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch(e => loginScreen(
+    e.code === "auth/unauthorized-domain"
+      ? `أضف النطاق ${location.hostname} في Firebase: Authentication ثم Settings ثم Authorized domains`
+      : "تعذر الدخول: " + (e.code || e.message)));
+}
+
+async function checkMember(user) {
+  app.innerHTML = '<div class="card">جارٍ التحقق من العضوية…</div>';
+  let snap, error = "";
+  try { snap = await getDoc(doc(db, "members", user.uid)); } catch (e) { error = e.code || e.message; }
+  if (snap?.exists()) {
+    me = { uid: user.uid, name: snap.data().name || user.displayName || user.email, role: snap.data().role || "member" };
+    startListening(); route(); return;
+  }
+  app.innerHTML = `<div class="card"><h2>${error ? "تعذر التحقق" : "حسابك لم يُقبل بعد"}</h2>
+  ${error ? `<div class="warn">تأكد من الإنترنت. ${esc(error)}</div>` : "<p>أرسل هذا المعرّف إلى مدير الورشة ليضيفك. إذا كنت أنت المدير، أضفه في Firestore داخل المجموعة members.</p>"}
+  <label>${esc(user.email)} — المعرّف (UID)</label><input id="uid" class="ltr" readonly value="${esc(user.uid)}">
+  <div class="row"><button id="copy">نسخ المعرّف</button><button id="retry" class="alt">إعادة التحقق</button><button id="out" class="alt">خروج</button></div></div>`;
+  $("#copy").onclick = () => navigator.clipboard.writeText(user.uid).then(() => toast("تم النسخ"), () => $("#uid").select());
+  $("#retry").onclick = () => checkMember(user);
+  $("#out").onclick = () => signOut(auth);
+}
+
+function startListening() {
+  unsubs.forEach(u => u());
+  unsubs = COLS.map(c => onSnapshot(collection(db, c), { includeMetadataChanges: true }, snap => {
+    data[c] = new Map(snap.docs.map(d => [d.id, { ...d.data(), id: d.id }]));
+    const first = !loaded[c]; loaded[c] = true; pending[c] = snap.metadata.hasPendingWrites;
+    $("#sync").textContent = !navigator.onLine ? "دون إنترنت" : Object.values(pending).some(Boolean) ? "بانتظار المزامنة…" : "متزامن";
+    refresh(first);
+  }, e => toast("تعذرت قراءة البيانات: " + e.code)));
+}
+addEventListener("offline", () => $("#sync").textContent = "دون إنترنت");
+
+onAuthStateChanged(auth, user => {
+  if (user) return checkMember(user);
+  unsubs.forEach(u => u()); unsubs = []; me = null;
+  COLS.forEach(c => { data[c].clear(); loaded[c] = false; });
+  $("#sync").textContent = ""; loginScreen();
+});
+
+/* ---------- routing (forms are never redrawn while you type) ---------- */
+let onData = null;
+function route() {
+  if (!me) return;
+  const [page, id] = (location.hash.slice(1) || "new").split("/");
+  $("#nav").hidden = false; onData = null;
+  document.querySelectorAll("nav a").forEach(a => a.classList.toggle("on", a.hash === "#" + (page === "vehicle" ? "archive" : page)));
+  ({ new: intakePage, archive: archivePage, vehicle: () => vehiclePage(id), engines: enginesPage, backup: backupPage }[page] || intakePage)();
+  scrollTo(0, 0);
+}
+const refresh = first => onData?.(first);
+addEventListener("hashchange", route);
+
+const focusNext = el => {
+  const all = [...app.querySelectorAll("input,select,textarea")].filter(x => !x.disabled && x.type !== "file" && x.type !== "hidden");
+  all[all.indexOf(el) + 1]?.focus();
+};
+
+// Enter moves to the next field instead of saving too early.
+document.addEventListener("keydown", e => {
+  if (e.key !== "Enter" || !e.target.matches("input,select")) return;
+  e.preventDefault();
+  focusNext(e.target);
+});
+
+const field = (name, label, value = "", attrs = "") => `<div><label>${label}</label><input name="${name}" value="${esc(value)}" ${attrs}></div>`;
+const area = (name, label, value = "") => `<label>${label}</label><textarea name="${name}">${esc(value)}</textarea>`;
+const values = form => Object.fromEntries([...new FormData(form)].map(([k, v]) => [k, typeof v === "string" ? v.trim() : v]));
+
+/* ---------- suggestions for brand and car type (names only; any other text is still accepted) ---------- */
+const CARS = {
+  "Peugeot": ["بيجو", "106,206,206+,207,208,301,306,307,308,405,406,407,408,504,505,508,605,607,806,807,1007,2008,3008,4007,4008,5008,Bipper,Partner,Rifter,Expert,Traveller,Boxer,Landtrek"],
+  "Renault": ["رونو|رينو", "Clio,Symbol,Logan,Mégane,Scénic,Laguna,Fluence,Talisman,Latitude,Espace,Twingo,Modus,Captur,Kadjar,Koleos,Austral,Kangoo,Express,Trafic,Master"],
+  "Citroën": ["ستروان|سيتروين", "C1,C2,C3,C3 Aircross,C4,C4 Cactus,C4 Picasso,C5,C5 Aircross,C6,C8,C-Elysée,Saxo,ZX,Xsara,Xsara Picasso,Xantia,Nemo,Berlingo,Jumpy,Jumper"],
+  "Dacia": ["داسيا", "Logan,Sandero,Duster,Dokker,Lodgy,Jogger,Solenza"],
+  "Volkswagen": ["فولكسفاغن|فولسفاغن|VW", "Polo,Golf,Jetta,Bora,Passat,Passat CC,Arteon,T-Cross,T-Roc,Tiguan,Touareg,Touran,Sharan,Caddy,Transporter,Crafter,Amarok"],
+  "Seat": ["سيات", "Ibiza,Leon,Cordoba,Toledo,Altea,Arona,Ateca,Tarraco,Alhambra,Inca"],
+  "Skoda": ["سكودا", "Fabia,Rapid,Scala,Octavia,Superb,Roomster,Yeti,Kamiq,Karoq,Kodiaq"],
+  "Audi": ["أودي", "80,A1,A3,A4,A5,A6,A7,A8,Q2,Q3,Q5,Q7,Q8,TT"],
+  "BMW": ["بي إم دبليو", "Série 1,Série 2,Série 3,Série 4,Série 5,Série 7,X1,X2,X3,X4,X5,X6"],
+  "Mercedes-Benz": ["مرسيدس", "Classe A,Classe B,Classe C,Classe E,Classe S,Classe G,Classe V,CLA,CLS,GLA,GLB,GLC,GLE,GLK,ML,Citan,Vito,Viano,Sprinter"],
+  "Porsche": ["بورش", "Cayenne,Macan,Panamera,911,Boxster,Cayman,Taycan"],
+  "Opel": ["أوبل", "Corsa,Astra,Vectra,Insignia,Meriva,Zafira,Mokka,Crossland,Grandland,Antara,Combo,Vivaro,Movano"],
+  "Fiat": ["فيات", "Uno,Palio,Siena,Punto,Panda,500,500L,500X,Tipo,Brava,Bravo,Linea,Fiorino,Doblo,Scudo,Ducato,Fullback"],
+  "Alfa Romeo": ["ألفا روميو", "147,156,159,166,MiTo,Giulietta,Giulia,Stelvio"],
+  "Lancia": ["لانسيا", "Ypsilon,Delta"],
+  "Ford": ["فورد", "Ka,Fiesta,Escort,Focus,Mondeo,Fusion,C-Max,S-Max,Galaxy,EcoSport,Kuga,Ranger,Tourneo,Transit"],
+  "Chevrolet": ["شيفروليه|شوفرولي", "Spark,Aveo,Sail,Optra,Cruze,Orlando,Captiva"],
+  "Toyota": ["تويوتا", "Yaris,Corolla,Auris,Avensis,Verso,C-HR,RAV4,Fortuner,Land Cruiser,Land Cruiser Prado,Hilux,Hiace,Dyna"],
+  "Nissan": ["نيسان", "Micra,Note,Almera,Primera,Juke,Qashqai,X-Trail,Pathfinder,Patrol,Navara,Pickup,NV200"],
+  "Hyundai": ["هيونداي|هونداي", "i10,Grand i10,i20,i30,i40,Getz,Accent,Elantra,Sonata,Matrix,Creta,Tucson,Santa Fe,H-1,H100"],
+  "Kia": ["كيا", "Picanto,Rio,Ceed,Cerato,Soul,Carens,Carnival,Sportage,Sorento,K2500"],
+  "Mitsubishi": ["ميتسوبيشي", "Colt,Lancer,ASX,Outlander,Pajero,L200"],
+  "Mazda": ["مازدا", "Mazda2,Mazda3,Mazda5,Mazda6,CX-3,CX-5,BT-50"],
+  "Suzuki": ["سوزوكي", "Alto,Celerio,Swift,Baleno,Ignis,SX4,S-Cross,Vitara,Grand Vitara,Jimny"],
+  "Honda": ["هوندا", "Jazz,Civic,Accord,HR-V,CR-V"],
+  "Subaru": ["سوبارو", "Impreza,XV,Forester,Outback"],
+  "Isuzu": ["إيسوزو", "D-Max,MU-X,N-Series"],
+  "Land Rover": ["لاند روفر", "Defender,Discovery,Discovery Sport,Freelander,Range Rover,Range Rover Evoque,Range Rover Sport,Range Rover Velar"],
+  "Jeep": ["جيب", "Renegade,Compass,Cherokee,Grand Cherokee,Wrangler"],
+  "Volvo": ["فولفو", "S40,S60,S80,V40,V50,V60,XC40,XC60,XC90"],
+  "Mini": ["ميني", "Cooper,Clubman,Countryman,Paceman"],
+  "SsangYong": ["سانغ يونغ", "Actyon,Korando,Kyron,Rexton"],
+  "Daewoo": ["دايو", "Matiz,Lanos,Nubira"],
+  "Mahindra": ["ماهيندرا", "Scorpio,Pik Up"],
+  "Iveco": ["إيفيكو", "Daily"],
+  "Chery": ["شيري", "QQ,Tiggo 2,Tiggo 3,Tiggo 4,Tiggo 7"],
+  "Geely": ["جيلي", "Emgrand,Coolray,GX3 Pro"],
+  "Great Wall": ["غريت وول", "Wingle"]
+};
+// Built-in names first, then names already saved in the workshop that are not in the list.
+const unique = items => { const seen = new Set(); return items.filter(([n]) => n && !seen.has(norm(n)) && seen.add(norm(n))); };
+const saved = () => [...list("vehicles"), ...list("engines")];
+function brandItems() {
+  const known = Object.entries(CARS).map(([n, [ar]]) => [n, ar]);
+  const aliases = new Set(known.flatMap(([n, ar]) => [n, ...ar.split("|")]).map(norm));
+  return unique([...known, ...saved().filter(x => !aliases.has(norm(x.brand))).map(x => [x.brand, ""])]);
+}
+const same = ([name, alias], v) => [name, ...alias.split("|")].some(x => x && norm(x) === norm(v));
+function modelItems(typed) {
+  if (!norm(typed)) return [];
+  const brand = brandItems().find(x => same(x, typed))?.[0] || typed;
+  return unique([...(CARS[brand]?.[1].split(",") || []), ...saved().filter(x => norm(x.brand) === norm(brand)).map(x => x.model)].map(n => [n, ""]));
+}
+// Names starting with the typed letters come first, then names containing them. "بي" also means the letter P.
+function matching(items, typed) {
+  const q = norm(typed);
+  if (!q) return items;
+  const rank = ([name, alias]) => {
+    const keys = [name, ...alias.split("|")].filter(Boolean).map(norm);
+    if (keys.some(k => k.startsWith(q)) || (q === "بي" && norm(name).startsWith("p"))) return 0;
+    return keys.some(k => k.includes(q)) ? 1 : 2;
+  };
+  return items.map(x => [rank(x), x]).filter(x => x[0] < 2).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+}
+function suggest(input, source) {
+  const box = document.createElement("div"); box.className = "sugg"; box.hidden = true;
+  input.parentElement.classList.add("ac"); input.after(box); input.autocomplete = "off";
+  let items = [];
+  const changedByUs = () => input.dispatchEvent(new Event("input", { bubbles: true }));
+  const show = () => {
+    items = matching(source(), input.value);
+    box.innerHTML = items.map(([n, a], i) => `<button type="button" tabindex="-1" data-i="${i}"><bdi>${esc(n)}</bdi><small>${esc(a.split("|")[0])}</small></button>`).join("");
+    box.hidden = !items.length || (items.length === 1 && items[0][0] === input.value);
+    box.scrollTop = 0;
+    // Keeps the list above the phone keyboard.
+    if (!box.hidden && input.getBoundingClientRect().top > innerHeight * 0.3) input.scrollIntoView({ block: "start" });
+  };
+  input.addEventListener("focus", show);
+  input.addEventListener("input", () => { if (document.activeElement === input) show(); });
+  input.addEventListener("blur", () => {
+    box.hidden = true;
+    const exact = source().find(x => same(x, input.value));
+    if (exact && exact[0] !== input.value) { input.value = exact[0]; changedByUs(); }
+  });
+  box.onmousedown = e => e.preventDefault(); // a tap must not close the list before it is read
+  box.onclick = e => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    input.value = items[b.dataset.i][0]; changedByUs(); box.hidden = true; focusNext(input);
+  };
+}
+function suggestCar(form) {
+  const { brand, model } = form.elements;
+  suggest(brand, brandItems);
+  suggest(model, () => modelItems(brand.value));
+}
+
+/* ---------- diesel engine catalog: compiled from published pages, every record starts as unverified ---------- */
+const SOURCES = {"psa": "ملف رموز DV (images-eu.ssl-images-amazon.com/images/I/91RDNDdrUQS.pdf)", "dv6": "ملف رموز DV، ونظام الحقن من chaine-courroie.com", "dv4": "ملف رموز DV، ونظام الحقن من injecteur-voiture.com", "dw": "occasion-moteur.com (DW10)", "rhy": "occasion-moteur.com و fichier-pdf.fr (RHY)، والطرازات على مستوى العائلة من cavac.at", "rhz": "occasion-moteur.com (RHZ)، والطرازات على مستوى العائلة من cavac.at", "dwf": "cavac.at: PSA EW/DW (الطرازات على مستوى العائلة)", "dw8": "cavac.at: PSA EW/DW، ونظام الحقن من motor-car.net", "k9k": "wikiwand.com: Renault K-Type engine (المورد حسب القوة)", "ren": "planeterenault.com: Les codes moteurs Renault", "r9m": "planeterenault.com و motor-car.net (R9M)", "vag": "cavac.at: List of Volkswagen Group diesel engines", "m47": "wikiwand.com: BMW M47", "n47": "wikiwand.com: BMW N47", "b47": "wikiwand.com: BMW B47", "m57": "unixnerd.co.uk/m57.html", "b37": "unixnerd.co.uk/b47.html", "n57": "wikiwand.com: BMW N57", "b57": "wikiwand.com: BMW B57", "jtd": "en.wikipedia.org: Fiat JTD engine / encyclopedia.pub", "nd": "toyota-club.net (ND)", "ad": "toyota-club.net (AD)", "kd": "en.wikipedia.org: Toyota KD engine", "gd": "wikiwand.com: Toyota GD engine", "l": "wikiwand.com: Toyota L engine"};
+// brand, car types, generation, capacity, code, power, cylinders, injection system, source
+const CATALOG = [
+ ["Peugeot", "206, 206+, 207, 307, 1007", "DV4TD", "1.4 HDi", "8HZ", "68 hp", "", "Siemens VDO (Continental) أو Bosch", "dv4"],
+ ["Peugeot", "206, 307, 1007", "DV4TD", "1.4 HDi", "8HX", "68 hp", "", "Siemens VDO (Continental) أو Bosch", "dv4"],
+ ["Peugeot", "206+, 207, 208", "DV4C", "1.4 HDi", "8HR", "68 hp", "", "", "psa"],
+ ["Peugeot", "208", "DV4C", "1.4 HDi", "8HP", "68 hp", "", "", "psa"],
+ ["Peugeot", "107", "DV4TD", "1.4 HDi", "8HT", "54 hp", "", "", "psa"],
+ ["Peugeot", "Partner", "DV6BTED4", "1.6 HDi", "9HW", "75 hp", "", "Bosch", "dv6"],
+ ["Peugeot", "Partner", "DV6BTED4", "1.6 HDi", "9HT", "75 hp", "", "Bosch", "dv6"],
+ ["Peugeot", "207, 307, 308, Partner", "DV6ATED4", "1.6 HDi", "9HX", "90 hp", "", "Bosch", "dv6"],
+ ["Peugeot", "207, 307, 308, Partner", "DV6TED4B", "1.6 HDi", "9HV", "90 hp", "", "", "dv6"],
+ ["Peugeot", "Expert", "DV6UTED4", "1.6 HDi", "9HU", "90 hp", "", "", "dv6"],
+ ["Peugeot", "207, 208, 2008, 308, Partner", "DV6DTED", "1.6 HDi", "9HP", "92 hp", "", "Bosch", "dv6"],
+ ["Peugeot", "208, 301, 308, Partner", "DV6DTEDM", "1.6 HDi", "9HJ", "92 hp", "", "Bosch", "dv6"],
+ ["Peugeot", "301", "DV6DTED", "1.6 HDi", "9HF", "92 hp", "", "Bosch", "dv6"],
+ ["Peugeot", "206, 207, 307, 308, 407, 1007, 3008, 5008, Partner", "DV6TED4", "1.6 HDi", "9HZ", "109 hp", "", "Bosch", "dv6"],
+ ["Peugeot", "206, 207, 307", "DV6TED4", "1.6 HDi", "9HY", "109 hp", "", "Bosch", "dv6"],
+ ["Peugeot", "207, 308, 3008, 5008, 508", "DV6C", "1.6 HDi", "9HR", "112 hp", "", "Siemens / Continental", "dv6"],
+ ["Peugeot", "508, Partner", "DV6C", "1.6 HDi", "9HL", "112-115 hp", "", "Siemens / Continental", "dv6"],
+ ["Peugeot", "208, 2008, 308, 3008, 4008, 5008, 508", "DV6C", "1.6 HDi", "9HD", "114 hp", "", "Siemens / Continental", "dv6"],
+ ["Peugeot", "308", "DV6C", "1.6 HDi", "9HC", "115 hp", "", "Siemens / Continental", "dv6"],
+ ["Peugeot", "208", "DV6FE", "1.6 HDi", "BHW", "75 hp", "", "", "dv6"],
+ ["Peugeot", "308", "DV6FC", "1.6 HDi", "BHZ", "115 hp", "", "Siemens / Continental", "dv6"],
+ ["Peugeot", "206, 306, Partner, Expert", "DW8", "1.9 D", "WJY / WJZ / WJX", "", "", "مضخة Lucas / Delphi", "dw8"],
+ ["Peugeot", "206, 306, 406", "DW10TD", "2.0 HDi", "RHY", "90 hp", "", "Siemens أو Bosch", "rhy"],
+ ["Peugeot", "206, 306, 406", "DW10ATED", "2.0 HDi", "RHZ", "110 hp", "", "", "rhz"],
+ ["Peugeot", "Expert", "DW10UTED4", "2.0 HDi", "RHK", "120 hp", "", "", "dw"],
+ ["Peugeot", "307, 407, Expert", "DW10BTED4", "2.0 HDi", "RHR", "136 hp", "", "Siemens / Continental", "dw"],
+ ["Peugeot", "308, 3008, 5008, 508", "DW10CTED4", "2.0 HDi", "RHH", "150-163 hp", "", "Siemens / Continental", "dw"],
+ ["Peugeot", "308, 508, 3008, Expert", "DW10FC / DW10FD", "2.0 BlueHDi", "AHX / AHW", "150-180 hp", "", "", "dw"],
+ ["Peugeot", "406, 407, 607, 4007", "DW12", "2.2 HDi", "", "", "", "", "dwf"],
+ ["Renault", "Clio, Kangoo, Thalia", "", "1.5 dCi", "K9K 700 / 704 / 706", "65 hp", "", "Delphi (Bosch في نسخ Euro 5)", "k9k"],
+ ["Dacia", "Logan", "", "1.5 dCi", "K9K 700 / 704 / 706", "65 hp", "", "Delphi (Bosch في نسخ Euro 5)", "k9k"],
+ ["Renault", "Clio, Thalia", "", "1.5 dCi", "K9K 712 / 714", "68 hp", "", "Delphi (Bosch في نسخ Euro 5)", "k9k"],
+ ["Renault", "Clio", "", "1.5 dCi", "K9K 792", "68-75 hp", "", "Delphi (Bosch في نسخ Euro 5)", "k9k"],
+ ["Dacia", "Logan, Sandero", "", "1.5 dCi", "K9K 792", "68-75 hp", "", "Delphi (Bosch في نسخ Euro 5)", "k9k"],
+ ["Renault", "Mégane, Clio, Thalia, Kangoo, Scénic", "", "1.5 dCi", "K9K 260 / 702 / 710 / 722", "82 hp", "", "Delphi (Bosch في نسخ Euro 5)", "k9k"],
+ ["Renault", "Mégane, Modus, Clio", "", "1.5 dCi", "K9K 728 / 766 / 772 / 796 / 802 / 830", "85-86 hp", "", "Delphi (Bosch في نسخ Euro 5)", "k9k"],
+ ["Dacia", "Sandero", "", "1.5 dCi", "K9K 728 / 766 / 772 / 796 / 802 / 830", "85-86 hp", "", "Delphi (Bosch في نسخ Euro 5)", "k9k"],
+ ["Renault", "غير محدد", "", "1.5 dCi", "K9K 266", "86 hp", "", "Delphi (Bosch في نسخ Euro 5)", "k9k"],
+ ["Renault", "Clio, Modus, Mégane, Scénic, Kangoo", "", "1.5 dCi", "K9K 764 / 732", "106 hp", "", "Continental (Siemens)", "k9k"],
+ ["Renault", "Mégane, Scénic, Fluence", "", "1.5 dCi", "K9K 832", "106 hp", "", "Continental (Siemens)", "k9k"],
+ ["Renault", "Mégane, Laguna", "", "1.5 dCi", "K9K 836 / 837 / 636", "110 hp", "", "Continental (Siemens)", "k9k"],
+ ["Renault", "Clio, Fluence", "", "1.5 dCi", "K9K 770 / 892", "75-90 hp", "", "Delphi (Bosch في نسخ Euro 5)", "k9k"],
+ ["Dacia", "Logan, Sandero", "", "1.5 dCi", "K9K 770 / 892", "75-90 hp", "", "Delphi (Bosch في نسخ Euro 5)", "k9k"],
+ ["Renault", "Fluence", "", "1.5 dCi", "K9K 896 / 656", "110 hp", "", "Continental (Siemens)", "k9k"],
+ ["Dacia", "Duster", "", "1.5 dCi", "K9K 896 / 656", "110 hp", "", "Continental (Siemens)", "k9k"],
+ ["Renault", "Mégane, Kadjar, Scénic", "", "1.5 dCi", "K9K 846", "110 hp", "", "Continental (Siemens)", "k9k"],
+ ["Dacia", "Lodgy", "", "1.5 dCi", "K9K 846", "110 hp", "", "Continental (Siemens)", "k9k"],
+ ["Renault", "Clio, Captur", "", "1.5 dCi", "K9K 608 / 609", "90 hp", "", "Delphi (Bosch في نسخ Euro 5)", "k9k"],
+ ["Renault", "Clio", "", "1.5 dCi", "K9K 628", "90 hp", "", "", "k9k"],
+ ["Renault", "Talisman, Kadjar", "", "1.5 dCi", "K9K 647", "110 hp", "", "", "k9k"],
+ ["Renault", "Captur, Kadjar, Kangoo, Mégane", "", "1.5 dCi", "K9K 872 / 873 / 874", "95-115 hp", "", "", "k9k"],
+ ["Dacia", "Dokker, Duster, Lodgy, Logan, Sandero", "", "1.5 dCi", "K9K 872 / 873 / 874", "95-115 hp", "", "", "k9k"],
+ ["Renault", "Clio, R19", "", "1.9 D", "F8Q", "", "", "", "ren"],
+ ["Renault", "Mégane, Scénic, Laguna", "", "1.9 dCi", "F9Q", "130 hp", "", "Common rail", "ren"],
+ ["Renault", "Scénic, Mégane, Fluence, Kadjar, Espace, Talisman, Trafic", "", "1.6 dCi", "R9M", "90-190 hp", "", "Common rail", "r9m"],
+ ["Renault", "Mégane, Laguna, Espace, Koleos, Trafic", "", "2.0 dCi", "M9R", "130-200 hp", "", "", "ren"],
+ ["Renault", "Master", "", "2.3 dCi", "M9T", "110-170 hp", "", "", "ren"],
+ ["Renault", "Master", "", "2.5 dCi", "G9U", "", "", "", "ren"],
+ ["Volkswagen", "Polo", "EA189", "1.2 TDI", "CFWA", "55 kW", "3", "Common rail · Delphi", "vag"],
+ ["Skoda", "Fabia, Roomster", "EA189", "1.2 TDI", "CFWA", "55 kW", "3", "Common rail · Delphi", "vag"],
+ ["Volkswagen", "Polo, Lupo, Fox", "EA045", "1.4 TDI", "BNM, BWB, AMF, BAY, BHC, BMS, BNV, ATL", "51-77 kW", "3", "Pumpe Düse (حاقن مضخة)", "vag"],
+ ["Skoda", "Fabia, Roomster", "EA045", "1.4 TDI", "BNM, BWB, AMF, BAY, BHC, BMS, BNV, ATL", "51-77 kW", "3", "Pumpe Düse (حاقن مضخة)", "vag"],
+ ["Audi", "A1", "EA045", "1.4 TDI", "BNM, BWB, AMF, BAY, BHC, BMS, BNV, ATL", "51-77 kW", "3", "Pumpe Düse (حاقن مضخة)", "vag"],
+ ["Volkswagen", "Polo, Golf, Touran, Caddy, Passat, Jetta", "EA189", "1.6 TDI", "CAYA, CAYB, CAYC, CAYD, CAYE, CEKA", "55-85 kW", "4", "Common rail", "vag"],
+ ["Skoda", "Fabia, Roomster, Octavia, Superb, Rapid", "EA189", "1.6 TDI", "CAYA, CAYB, CAYC, CAYD, CAYE, CEKA", "55-85 kW", "4", "Common rail", "vag"],
+ ["Audi", "A1, A3", "EA189", "1.6 TDI", "CAYA, CAYB, CAYC, CAYD, CAYE, CEKA", "55-85 kW", "4", "Common rail", "vag"],
+ ["Volkswagen", "غير محدد", "EA288", "1.6 TDI", "CLHA, CLHB, CXXA, CXXB, CRKB, DBKA, DCXA, DCZA, DDYA, DDYB, DGTC, DGTE", "55-88 kW", "4", "Common rail", "vag"],
+ ["Volkswagen", "Polo, Golf, Vento, Caddy, Jetta", "", "1.9 SDI", "AGD, AGP, ASX, ASY, AYQ, AQM, BXT, AEY, BGM, BEQ, BGL, ANC", "29-50 kW", "4", "مضخة Bosch VP37", "vag"],
+ ["Skoda", "Fabia", "", "1.9 SDI", "AGD, AGP, ASX, ASY, AYQ, AQM, BXT, AEY, BGM, BEQ, BGL, ANC", "29-50 kW", "4", "مضخة Bosch VP37", "vag"],
+ ["Volkswagen", "Polo, Golf, Vento, Jetta, Bora, New Beetle, Passat, Sharan, Caddy", "VP37", "1.9 TDI", "AFD, CDX, 1Z, AHU, AGR, AHH, ALE, AFN, AHF, ASV, AVG", "29-81 kW", "4", "مضخة Bosch VP37", "vag"],
+ ["Audi", "80, A3, A4, A6", "VP37", "1.9 TDI", "AFD, CDX, 1Z, AHU, AGR, AHH, ALE, AFN, AHF, ASV, AVG", "29-81 kW", "4", "مضخة Bosch VP37", "vag"],
+ ["Volkswagen", "Polo, Golf, Bora, Jetta, Passat, Touran, Sharan, Caddy, New Beetle", "PD", "1.9 TDI PD", "BSU, BRU, BXF, BXJ, ANU, ATD, AXR, BEW, BMT, AVB, AVQ, BSW, BJB, BKC, BLS, BSV, BXE, BPZ, AJM, ATJ, AUY, BVK, AWX, ASZ, AVF, BLT, ARL, BTB, BPX, BUK", "43-118 kW", "4", "Pumpe Düse (حاقن مضخة)", "vag"],
+ ["Skoda", "Fabia, Roomster, Octavia, Superb", "PD", "1.9 TDI PD", "BSU, BRU, BXF, BXJ, ANU, ATD, AXR, BEW, BMT, AVB, AVQ, BSW, BJB, BKC, BLS, BSV, BXE, BPZ, AJM, ATJ, AUY, BVK, AWX, ASZ, AVF, BLT, ARL, BTB, BPX, BUK", "43-118 kW", "4", "Pumpe Düse (حاقن مضخة)", "vag"],
+ ["Audi", "A3, A4, A6", "PD", "1.9 TDI PD", "BSU, BRU, BXF, BXJ, ANU, ATD, AXR, BEW, BMT, AVB, AVQ, BSW, BJB, BKC, BLS, BSV, BXE, BPZ, AJM, ATJ, AUY, BVK, AWX, ASZ, AVF, BLT, ARL, BTB, BPX, BUK", "43-118 kW", "4", "Pumpe Düse (حاقن مضخة)", "vag"],
+ ["Volkswagen", "Caddy, Golf", "PD", "2.0 SDI", "BDJ, BST, BDK", "51-55 kW", "4", "Pumpe Düse (حاقن مضخة)", "vag"],
+ ["Volkswagen", "Passat, Golf, Eos, Jetta, Touran, Tiguan", "EA188", "2.0 TDI PD 8V", "BGW, BHW, BMM, BMP, CBH, CBJ, CBK", "47-103 kW", "4", "Pumpe Düse (حاقن مضخة)", "vag"],
+ ["Skoda", "Octavia, Superb", "EA188", "2.0 TDI PD 8V", "BGW, BHW, BMM, BMP, CBH, CBJ, CBK", "47-103 kW", "4", "Pumpe Düse (حاقن مضخة)", "vag"],
+ ["Audi", "A3", "EA188", "2.0 TDI PD 8V", "BGW, BHW, BMM, BMP, CBH, CBJ, CBK", "47-103 kW", "4", "Pumpe Düse (حاقن مضخة)", "vag"],
+ ["Volkswagen", "Golf, Jetta, Touran, Passat", "PD", "2.0 TDI PD 16V", "AZV, BMA, BKD, BKP, BRE, BMN, BMR, BRD", "100-125 kW", "4", "Pumpe Düse (حاقن مضخة) · Bosch أو Siemens VDO حسب النسخة", "vag"],
+ ["Skoda", "Octavia, Superb", "PD", "2.0 TDI PD 16V", "AZV, BMA, BKD, BKP, BRE, BMN, BMR, BRD", "100-125 kW", "4", "Pumpe Düse (حاقن مضخة) · Bosch أو Siemens VDO حسب النسخة", "vag"],
+ ["Audi", "A3, A4, A6", "PD", "2.0 TDI PD 16V", "AZV, BMA, BKD, BKP, BRE, BMN, BMR, BRD", "100-125 kW", "4", "Pumpe Düse (حاقن مضخة) · Bosch أو Siemens VDO حسب النسخة", "vag"],
+ ["Volkswagen", "Golf, Passat, Passat CC, Tiguan, Touran, Sharan", "EA189", "2.0 TDI CR", "CAGA, CAGC, CAHA, CBEA, CBAB, CFFB, CFFD, CBBB, CBDB, CBDC, CEGA, CFGB, CFGC, CFCA, CFJA, CFJB, CJAA, CLJA, CKRA, CRMB", "81-132 kW", "4", "Common rail (بخاخات بيزو)", "vag"],
+ ["Skoda", "Octavia, Superb, Yeti", "EA189", "2.0 TDI CR", "CAGA, CAGC, CAHA, CBEA, CBAB, CFFB, CFFD, CBBB, CBDB, CBDC, CEGA, CFGB, CFGC, CFCA, CFJA, CFJB, CJAA, CLJA, CKRA, CRMB", "81-132 kW", "4", "Common rail (بخاخات بيزو)", "vag"],
+ ["Audi", "TT, A3, A4, A5, A6, Q3, Q5", "EA189", "2.0 TDI CR", "CAGA, CAGC, CAHA, CBEA, CBAB, CFFB, CFFD, CBBB, CBDB, CBDC, CEGA, CFGB, CFGC, CFCA, CFJA, CFJB, CJAA, CLJA, CKRA, CRMB", "81-132 kW", "4", "Common rail (بخاخات بيزو)", "vag"],
+ ["Volkswagen", "Caddy, Passat, Golf, T-Roc, Arteon, Transporter", "EA288", "2.0 TDI CR", "DFSC, DFSD, DFSF, CRLB, CRMB, DFEA, DFEB, DFFA, DFGA, CRBC, CUNA, CUPA, DDAA, DFCA, CNHA, DMZA, CUAA", "81-176 kW", "4", "Common rail", "vag"],
+ ["Skoda", "Octavia", "EA288", "2.0 TDI CR", "DFSC, DFSD, DFSF, CRLB, CRMB, DFEA, DFEB, DFFA, DFGA, CRBC, CUNA, CUPA, DDAA, DFCA, CNHA, DMZA, CUAA", "81-176 kW", "4", "Common rail", "vag"],
+ ["Audi", "A3, A4", "EA288", "2.0 TDI CR", "DFSC, DFSD, DFSF, CRLB, CRMB, DFEA, DFEB, DFFA, DFGA, CRBC, CUNA, CUPA, DDAA, DFCA, CNHA, DMZA, CUAA", "81-176 kW", "4", "Common rail", "vag"],
+ ["Volkswagen", "Transporter, LT", "VP37", "2.5 TDI", "1T, AAT, ACV, AEL, AHY, AJT, ANG, ANH, ANJ, AXG, BBR, BCU, BCV, BTW", "65-121 kW", "5", "مضخة Bosch VP37", "vag"],
+ ["Audi", "100, A6", "VP37", "2.5 TDI", "1T, AAT, ACV, AEL, AHY, AJT, ANG, ANH, ANJ, AXG, BBR, BCU, BCV, BTW", "65-121 kW", "5", "مضخة Bosch VP37", "vag"],
+ ["Volkswagen", "Crafter", "", "2.5 TDI CR", "BJJ, BJK, BJL, BJM", "65-120 kW", "5", "Common rail (Bosch EDC16)", "vag"],
+ ["Volkswagen", "Touareg, Transporter", "PD", "2.5 TDI PD", "AXE, BNZ", "96-128 kW", "5", "Pumpe Düse (حاقن مضخة)", "vag"],
+ ["Audi", "A4, A5, A6", "", "2.7 V6 TDI", "", "120-140 kW", "6", "Common rail (بخاخات بيزو)", "vag"],
+ ["Volkswagen", "Touareg, Phaeton, Amarok", "", "3.0 V6 TDI", "CJMA, BUN, CAS, CCW, CVUA", "150-210 kW", "6", "Common rail (بخاخات بيزو)", "vag"],
+ ["Audi", "A4, A5, A6, A7, A8, Q5, Q7", "", "3.0 V6 TDI", "CJMA, BUN, CAS, CCW, CVUA", "150-210 kW", "6", "Common rail (بخاخات بيزو)", "vag"],
+ ["BMW", "Série 3 (318d, 320d), Série 5 (520d)", "", "2.0 d", "M47D20", "85-100 kW", "", "حقن مباشر بدون Common rail", "m47"],
+ ["BMW", "Série 3 (320d, 320Cd), X3", "", "2.0 d", "M47D20TÜ", "85-110 kW", "", "Common rail", "m47"],
+ ["BMW", "غير محدد", "", "2.0 d", "M47D20TÜ2", "90-120 kW", "", "Common rail", "m47"],
+ ["BMW", "Série 3 (E46), Série 5 (E39), Série 7 (E38)", "", "2.5 d", "M57", "164 bhp", "", "Common rail", "m57"],
+ ["BMW", "Série 3 (E46), Série 5 (E39), Série 7 (E38)", "", "3.0 d", "M57", "184-193 bhp", "", "Common rail", "m57"],
+ ["BMW", "Série 3 (E46), Série 5 (E60), Série 7 (E38)", "", "2.5 d", "M57TU", "177 bhp", "", "Common rail", "m57"],
+ ["BMW", "Série 3 (E46), Série 5 (E60), Série 7 (E38)", "", "3.0 d", "M57TU", "204-215 bhp", "", "Common rail", "m57"],
+ ["BMW", "Série 5 (535d)", "", "3.0 d Twin Turbo", "M57TU", "272 bhp", "", "Common rail", "m57"],
+ ["BMW", "Série 3 (E90), Série 5 (E60), Série 7 (E65)", "", "3.0 d", "M57TU2", "228 bhp", "", "Common rail", "m57"],
+ ["BMW", "Série 3 (335d), Série 5 (535d)", "", "3.0 d Twin Turbo", "M57TU2", "282 bhp", "", "Common rail", "m57"],
+ ["BMW", "Série 1 (114d, 116d)", "", "1.6 d", "N47D16", "70-85 kW", "", "", "n47"],
+ ["BMW", "Série 1 (116d), Série 3 (316d)", "", "2.0 d", "N47D20", "85 kW", "", "", "n47"],
+ ["BMW", "Série 1 (118d), Série 3 (318d), Série 5 (518d), X1, X3", "", "2.0 d", "N47D20", "105 kW", "", "", "n47"],
+ ["BMW", "Série 3 (320d), Série 5 (520d)", "", "2.0 d", "N47D20", "120 kW", "", "", "n47"],
+ ["BMW", "Série 1 (120d), Série 2 (220d), Série 3 (320d), Série 5 (520d), X1, X3", "", "2.0 d", "N47D20", "130 kW", "", "", "n47"],
+ ["BMW", "Série 1 (123d), Série 2 (225d), X1", "", "2.0 d", "N47D20", "150 kW", "", "", "n47"],
+ ["BMW", "Série 1 (116d), Série 2 (214d, 216d)", "", "1.5 d", "B37", "93-113 bhp", "", "", "b37"],
+ ["BMW", "Série 1 (118d), Série 2 (218d), Série 3 (318d), Série 4 (418d), Série 5 (518d), X1, X2, X3", "", "2.0 d", "B47D20", "110 kW", "", "Common rail", "b47"],
+ ["BMW", "Série 1 (120d), Série 2 (220d), Série 3 (320d), Série 4 (420d), Série 5 (520d), X1, X2, X3, X4", "", "2.0 d", "B47D20", "140 kW", "", "Common rail", "b47"],
+ ["BMW", "Série 5 (525d), Série 7 (725d), X1, X2, X5", "", "2.0 d", "B47D20", "170 kW", "", "Common rail", "b47"],
+ ["BMW", "Série 3 (325d), Série 5 (525d)", "", "3.0 d", "N57D30U0", "", "", "Bosch (بخاخات بيزو)", "n57"],
+ ["BMW", "Série 3 (330d), Série 5 (530d), Série 7 (730d), X5, X6", "", "3.0 d", "N57D30O0", "", "", "Bosch (بخاخات بيزو)", "n57"],
+ ["BMW", "Série 3 (330d), Série 4 (430d), Série 5 (530d), Série 7 (730d), X3, X5", "", "3.0 d", "N57D30O1", "", "", "Bosch (بخاخات بيزو)", "n57"],
+ ["BMW", "Série 5 (535d), Série 7 (740d), X5, X6", "", "3.0 d", "N57D30T0", "", "", "Bosch (بخاخات بيزو)", "n57"],
+ ["BMW", "Série 3 (335d), Série 4 (435d), Série 5 (535d), Série 6 (640d), X3, X4, X5, X6", "", "3.0 d", "N57D30T1", "", "", "Bosch (بخاخات بيزو)", "n57"],
+ ["BMW", "Série 5 (M550d), Série 7 (750d), X5, X6", "", "3.0 d", "N57S", "", "", "Bosch (بخاخات بيزو)", "n57"],
+ ["BMW", "Série 3 (330d), Série 5 (530d), Série 6 (630d), Série 7 (730d), X3, X4, X5, X6, X7", "", "3.0 d", "B57D30O0", "195 kW", "", "Common rail", "b57"],
+ ["BMW", "Série 3 (M340d), Série 5 (540d), Série 6 (640d), Série 7 (740d), Série 8 (840d), X3, X4, X7", "", "3.0 d", "B57D30T0", "235 kW", "", "Common rail", "b57"],
+ ["Fiat", "500, 500L, Panda, Punto, Grande Punto, Palio, Albea, Idea, Linea, Tipo, Fiorino, Qubo, Doblo, Strada", "", "1.3 Multijet", "", "70-105 PS", "", "MultiJet", "jtd"],
+ ["Fiat", "500L, Bravo, Grande Punto, Idea, Linea, Tipo, Doblo", "", "1.6 Multijet", "", "105-120 PS", "", "MultiJet", "jtd"],
+ ["Fiat", "Brava, Bravo, Marea, Multipla, Punto, Stilo, Doblo, Strada", "", "1.9 JTD", "", "80-115 PS", "", "Unijet", "jtd"],
+ ["Fiat", "Bravo, Croma, Grande Punto, Sedici, Stilo, Doblo", "", "1.9 Multijet", "", "101-190 PS", "", "MultiJet", "jtd"],
+ ["Fiat", "Bravo, Croma, Sedici, Freemont, Toro, Doblo, Ducato", "", "2.0 Multijet", "", "135-170 PS", "", "MultiJet", "jtd"],
+ ["Fiat", "Ducato", "", "2.2 Multijet", "", "120-180 hp", "", "MultiJet", "jtd"],
+ ["Fiat", "Ducato", "", "2.3 Multijet", "F1AE0481D", "120 PS", "", "MultiJet", "jtd"],
+ ["Fiat", "Ducato", "", "2.3 Multijet", "F1AE0481N / F1AE6481D", "130 PS", "", "MultiJet", "jtd"],
+ ["Fiat", "Ducato", "", "2.3 Multijet", "F1AE3481E", "148 PS", "", "MultiJet", "jtd"],
+ ["Fiat", "Ducato", "", "2.8 JTD", "", "128-146 PS", "", "", "jtd"],
+ ["Toyota", "Yaris, Corolla, Auris, Urban Cruiser, Verso S", "", "1.4 D-4D", "1ND-TV", "68-90 PS", "4", "Bosch", "nd"],
+ ["Toyota", "Auris, Avensis, Corolla, RAV4, Verso", "", "2.0 D-4D", "1AD-FTV", "124-126 PS", "", "Common rail · Denso", "ad"],
+ ["Toyota", "Avensis, Corolla Verso, RAV4", "", "2.2 D-4D", "2AD-FTV", "136-149 PS", "", "Common rail · Denso", "ad"],
+ ["Toyota", "Auris, Avensis, Corolla Verso, RAV4, Verso", "", "2.2 D-CAT", "2AD-FHV", "149-177 PS", "", "Common rail · Denso (بخاخات بيزو)", "ad"],
+ ["Toyota", "Hilux, Fortuner, Hiace, Dyna, Innova", "", "2.5 D-4D", "2KD-FTV", "102-145 PS", "", "Common rail · Denso (منذ 2005)", "kd"],
+ ["Toyota", "Hilux, Fortuner, Land Cruiser Prado, Hiace, Dyna", "", "3.0 D-4D", "1KD-FTV", "136-190 PS", "", "Common rail", "kd"],
+ ["Toyota", "Hilux, Fortuner, Innova", "", "2.4 D", "2GD-FTV", "149-150 PS", "", "Common rail", "gd"],
+ ["Toyota", "Hilux, Fortuner, Land Cruiser Prado, Land Cruiser, Hiace, Dyna", "", "2.8 D", "1GD-FTV", "144-224 PS", "", "Common rail", "gd"],
+ ["Toyota", "Hiace, Hilux", "", "2.2 D", "L", "72 PS", "", "", "l"],
+ ["Toyota", "Hiace, Hilux, 4Runner", "", "2.4 D", "2L", "76-87 PS", "", "", "l"],
+ ["Toyota", "Land Cruiser, 4Runner", "", "2.4 TD", "2L-T", "85-94 PS", "", "", "l"],
+ ["Toyota", "Hilux, Land Cruiser Prado, Hiace", "", "2.4 TD", "2L-TE", "96 PS", "", "مضخة حقن إلكترونية (EFI)", "l"],
+ ["Toyota", "Hiace, Hilux, 4Runner, Dyna", "", "2.8 D", "3L", "91 PS", "", "", "l"],
+ ["Toyota", "Dyna, Kijang", "", "3.0 D", "5L", "91 PS", "", "", "l"],
+ ["Toyota", "Hiace, Hilux, Fortuner, Land Cruiser Prado", "", "3.0 D", "5L-E", "95-98 PS", "", "EFI", "l"]
+];
+// The id depends on the content, so adding twice never duplicates and never overwrites an edited record.
+function catalogEngines() {
+  return CATALOG.map(([brand, model, generation, capacity, code, power, cylinders, system, src]) => {
+    const key = [brand, capacity, code, generation, power].join("|");
+    let h = 0; for (const ch of key) h = (h * 31 + ch.codePointAt(0)) >>> 0;
+    return { id: `cat-${brand}-${h.toString(36)}`.replace(/[^A-Za-z0-9_-]/g, ""), brand, model, generation, years: "", capacity, code, power, cylinders, system, injectorRef: "", pumpRef: "", source: SOURCES[src], verified: false };
+  });
+}
+
+/* ---------- vehicle form ---------- */
+const engineName = e => [e.capacity, e.code?.includes(",") ? "" : e.code].filter(Boolean).join(" ");
+const engineLabel = e => `${e.brand} ${[engineName(e), e.code?.includes(",") ? e.generation : "", e.power].filter(Boolean).join(" · ")} · ${e.system || "النظام غير مسجل"}${e.verified ? "" : " (غير مؤكد)"}`;
+
+function vehicleFields(v = {}) {
+  const p = v.plateParts || ["", "", ""];
+  return `<div class="grid">${field("customerName", "اسم الزبون *", v.customerName, "required")}${field("phone", "الهاتف", v.phone, 'inputmode="tel" dir="ltr"')}</div>
+  <label>لوحة الترقيم (الرقم - الصنف والسنة - الولاية)</label>
+  <div class="plate"><input name="p1" value="${esc(p[0])}" maxlength="10" placeholder="12345"><input name="p2" value="${esc(p[1])}" maxlength="3" inputmode="numeric" placeholder="116"><input name="p3" value="${esc(p[2])}" maxlength="2" inputmode="numeric" placeholder="16"></div>
+  ${field("vin", "الرقم التسلسلي للهيكل (VIN)", v.vin, 'maxlength="17" dir="ltr" autocapitalize="characters"')}<div class="muted" id="vinNote"></div>
+  <div class="grid">${field("brand", "الماركة *", v.brand, 'required dir="auto" placeholder="اكتب حرفا"')}${field("model", "نوع السيارة *", v.model, 'required dir="auto" placeholder="حسب الماركة"')}
+  ${field("year", "سنة الإنتاج", v.year, 'inputmode="numeric" maxlength="4" pattern="(19[5-9][0-9]|20[0-9]{2})" title="أربعة أرقام مثل 2008"')}
+  ${field("color", "اللون", v.color)}${field("km", "العداد (كلم)", v.km, 'inputmode="numeric"')}</div>
+  <label>المحرك ونظام الحقن (من قاعدة المحركات)</label><select name="engineId"></select><div class="muted" id="engineNote"></div>`;
+}
+
+function bindVehicleForm(form, v = {}) {
+  const el = form.elements;
+  const fill = () => {
+    const b = norm(el.brand.value), m = norm(el.model.value), current = el.engineId.value || v.engineId || "";
+    const matches = list("engines").filter(e => (!b || norm(e.brand).includes(b)) && (!m || norm(e.model).includes(m)));
+    // A saved choice stays as it was recorded, even if the engine record was edited or deleted later.
+    const kept = v.engineId && norm(v.brand).includes(b) && norm(v.model).includes(m) ? v.engineId : "";
+    let html = '<option value="">غير مسجل</option>';
+    if (kept) html += `<option value="${esc(kept)}">المحفوظ: ${esc(v.engineName)} · ${esc(v.injection || "النظام غير مسجل")}</option>`;
+    html += matches.filter(e => e.id !== kept).map(e => `<option value="${esc(e.id)}">${esc(engineLabel(e))}</option>`).join("");
+    el.engineId.innerHTML = html;
+    el.engineId.value = [...el.engineId.options].some(o => o.value === current) ? current : "";
+    $("#engineNote", form).textContent = matches.length ? "" : "لا يوجد محرك مطابق. أضفه من صفحة المحركات.";
+  };
+  fill();
+  suggestCar(form);
+  el.brand.addEventListener("input", fill); el.model.addEventListener("input", fill);
+  el.p1.addEventListener("input", () => {
+    const done = /[- ]$/.test(el.p1.value) || el.p1.value.length === 6;
+    el.p1.value = el.p1.value.replace(/[- ]/g, "");
+    if (done) el.p2.focus();
+  });
+  el.p2.addEventListener("input", () => { if (el.p2.value.length === 3) el.p3.focus(); });
+  el.vin.addEventListener("input", () => {
+    el.vin.value = el.vin.value.toUpperCase().replace(/\s/g, "");
+    const x = el.vin.value;
+    $("#vinNote", form).textContent = !x ? "" : /[IOQ]/.test(x) ? "تنبيه: رقم الهيكل لا يحتوي عادة على I أو O أو Q" : x.length < 17 ? `${x.length} من 17 خانة` : "";
+  });
+  return fill;
+}
+
+function readVehicle(form, before = {}) {
+  const f = values(form);
+  const e = data.engines.get(f.engineId);
+  const keep = f.engineId && f.engineId === before.engineId;
+  const parts = [f.p1, f.p2, f.p3];
+  return {
+    customerName: f.customerName, phone: f.phone, plateParts: parts, plate: parts.filter(Boolean).join("-"),
+    vin: f.vin, brand: f.brand, model: f.model, year: f.year, color: f.color, km: f.km,
+    engineId: f.engineId,
+    engineName: keep ? before.engineName : e ? engineName(e) : "",
+    injection: keep ? before.injection : e ? e.system || "" : ""
+  };
+}
+
+function customerFor(v) {
+  const found = list("customers").find(c => norm(c.name) === norm(v.customerName) && norm(c.phone) === norm(v.phone));
+  if (found) return found.id;
+  const id = newId("customers");
+  save("customers", id, { name: v.customerName, phone: v.phone });
+  return id;
+}
+
+/* ---------- damage diagram (4 sides) ---------- */
+const SIDE_BODY = '<path d="M15 80 Q15 62 45 58 L75 33 Q80 28 95 28 L150 28 Q162 28 172 38 L194 58 Q215 62 215 78 L215 88 L15 88Z"/><path d="M82 35 L62 56 L112 56 L112 35Z M120 35 L120 56 L180 56 L160 37Z" fill="#ccc"/><circle cx="57" cy="90" r="17" fill="#555"/><circle cx="173" cy="90" r="17" fill="#555"/>';
+const END_BODY = rear => `<path d="M55 100 L55 65 L75 30 Q80 24 90 24 L140 24 Q150 24 155 30 L175 65 L175 100Z"/><path d="M80 33 L68 60 L162 60 L150 33Z" fill="#ccc"/><rect x="62" y="100" width="22" height="14" fill="#555"/><rect x="146" y="100" width="22" height="14" fill="#555"/><g fill="${rear ? "#d66" : "#fff"}"><rect x="62" y="70" width="24" height="12"/><rect x="144" y="70" width="24" height="12"/></g>${rear ? '<rect x="95" y="76" width="40" height="12" fill="#fff"/>' : '<path d="M95 74H135 M95 80H135 M95 86H135"/>'}`;
+const VIEWS = [
+  ["left", "الجانب الأيسر", SIDE_BODY],
+  ["right", "الجانب الأيمن", `<g transform="translate(230 0) scale(-1 1)">${SIDE_BODY}</g>`],
+  ["front", "الأمام", END_BODY(false)],
+  ["rear", "الخلف", END_BODY(true)]
+];
+const KINDS = { scratch: ["خدش", "#e68a00"], dent: ["ضربة", "#d00000"] };
+
+function drawViews(damages) {
+  return `<div class="views">${VIEWS.map(([key, title, body]) => `<figure>${title}<svg viewBox="0 0 230 125" data-view="${key}"><g fill="#fff" stroke="#222" stroke-width="2">${body}</g>${
+    damages.map((d, i) => d.view !== key ? "" : `<circle cx="${+d.x}" cy="${+d.y}" r="9" fill="${KINDS[d.kind]?.[1] || "#d00000"}"/><text x="${+d.x}" y="${+d.y + 4}" font-size="11" text-anchor="middle" fill="#fff">${i + 1}</text>`).join("")}</svg></figure>`).join("")}</div>`;
+}
+const damageText = d => d.map((x, i) => `${i + 1}. ${KINDS[x.kind]?.[0] || ""} - ${VIEWS.find(v => v[0] === x.view)?.[1] || ""}${x.note ? ": " + x.note : ""}`).join("\n");
+
+function damageEditor(box, damages) {
+  let kind = "scratch";
+  const draw = () => {
+    box.innerHTML = `<div class="muted">اختر النوع ثم المس مكان الضرر على المجسم.</div><div class="row">${Object.entries(KINDS).map(([k, [t]]) => `<button type="button" data-kind="${k}" class="${k === kind ? "on" : "alt"}">${t}</button>`).join("")}</div><div style="height:8px"></div>${drawViews(damages)}
+    ${damages.map((d, i) => `<div class="row" style="align-items:center"><span>${i + 1}. ${KINDS[d.kind]?.[0]}</span><input data-note="${i}" value="${esc(d.note)}" placeholder="ملاحظة" style="flex:1;width:auto"><button type="button" class="alt" data-del="${i}">✕</button></div>`).join("")}`;
+    box.querySelectorAll("[data-kind]").forEach(b => b.onclick = () => { kind = b.dataset.kind; draw(); });
+    box.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { damages.splice(+b.dataset.del, 1); draw(); });
+    box.querySelectorAll("[data-note]").forEach(i => i.oninput = () => damages[+i.dataset.note].note = i.value);
+    box.querySelectorAll("svg").forEach(svg => svg.onclick = e => {
+      const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+      damages.push({ view: svg.dataset.view, x: Math.round(p.x), y: Math.round(p.y), kind, note: "" }); draw();
+    });
+  };
+  draw();
+}
+
+/* ---------- intake ---------- */
+function intakePage() {
+  const damages = [];
+  app.innerHTML = `<form id="f"><div class="card"><h2>استقبال سيارة جديدة</h2>${vehicleFields()}<div id="dup"></div></div>
+  <div class="card"><h3>الخدوش والضربات</h3><div id="dmg"></div></div>
+  <div class="card">${field("dateIn", "تاريخ الدخول", today(), 'type="date" required')}${area("complaint", "شكوى الزبون")}${area("faults", "الأعطال الملاحظة عند الاستلام")}
+  <div class="row"><button>حفظ السيارة</button><button name="send" value="wa">حفظ وإرسال التقرير بالواتساب</button></div></div></form>`;
+  const form = $("#f");
+  const fill = bindVehicleForm(form);
+  damageEditor($("#dmg"), damages);
+  const duplicate = () => {
+    const v = readVehicle(form);
+    return list("vehicles").find(x => (v.vin && norm(x.vin) === norm(v.vin)) || (v.plate && norm(x.plate) === norm(v.plate)));
+  };
+  form.addEventListener("input", () => {
+    const d = duplicate();
+    $("#dup").innerHTML = d ? `<div class="warn">هذه اللوحة أو رقم الهيكل مسجلان (${esc(d.customerName)}). <a class="btn" href="#vehicle/${esc(d.id)}">فتح ملفها وإضافة زيارة</a></div>` : "";
+  });
+  onData = () => fill();
+  form.onsubmit = e => {
+    e.preventDefault();
+    const v = readVehicle(form), f = values(form);
+    if (!v.plate && !v.vin) return toast("أدخل لوحة الترقيم أو رقم الهيكل");
+    const send = e.submitter?.value === "wa";
+    if (send && !waPhone(v.phone)) return toast("أدخل رقم هاتف الزبون الصحيح لإرسال التقرير");
+    if (duplicate() && !confirm("توجد سيارة بنفس اللوحة أو رقم الهيكل. هل تريد إنشاء سجل جديد منفصل؟")) return;
+    const id = newId("vehicles");
+    save("vehicles", id, { ...v, customerId: customerFor(v), createdAt: Date.now() });
+    const job = { vehicleId: id, dateIn: f.dateIn, dateOut: "", status: "open", complaint: f.complaint, faults: f.faults, repairs: "", parts: "", damages, createdAt: Date.now() };
+    save("jobs", newId("jobs"), job);
+    toast("تم الحفظ"); location.hash = "vehicle/" + id;
+    if (send) whatsapp(v, job);
+  };
+}
+
+/* ---------- archive ---------- */
+function archivePage() {
+  app.innerHTML = `<input id="q" placeholder="ابحث: لوحة، زبون، هاتف، VIN، محرك، عطل، قطعة"><div id="results" style="margin-top:12px"></div>`;
+  const draw = () => {
+    const q = norm($("#q").value);
+    const found = list("vehicles").filter(v => {
+      const jobs = list("jobs").filter(j => j.vehicleId === v.id);
+      return !q || [v.plate, v.customerName, v.phone, v.vin, v.brand, v.model, v.engineName, v.injection,
+        ...jobs.flatMap(j => [j.complaint, j.faults, j.repairs, j.parts])].some(x => norm(x).includes(q));
+    }).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    $("#results").innerHTML = found.map(v => `<a class="item card" href="#vehicle/${esc(v.id)}"><b><span class="ltr">${esc(v.plate || v.vin)}</span></b> — ${esc(v.customerName)}<div class="muted"><span class="ltr">${esc(v.brand)} ${esc(v.model)} ${esc(v.year)} ${esc(v.engineName)}</span></div></a>`).join("")
+      || `<div class="card muted">${loaded.vehicles ? "لا توجد نتائج" : "جارٍ التحميل…"}</div>`;
+  };
+  $("#q").oninput = draw; onData = draw; draw();
+}
+
+/* ---------- vehicle file ---------- */
+function vehiclePage(id) {
+  const v = data.vehicles.get(id);
+  if (!v || !loaded.jobs || !loaded.engines) {
+    app.innerHTML = `<div class="card">${loaded.vehicles && !v ? "السجل غير موجود" : "جارٍ التحميل…"}</div>`;
+    onData = () => { const x = data.vehicles.get(id); if (x && loaded.jobs && loaded.engines) vehiclePage(id); };
+    return;
+  }
+  onData = null;
+  const jobs = list("jobs").filter(j => j.vehicleId === id).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  app.innerHTML = `<form id="vf" class="card"><h2><span class="ltr">${esc(v.plate || v.vin)}</span> — ${esc(v.customerName)}</h2>
+  <details><summary>بيانات السيارة (تعديل)</summary>${vehicleFields(v)}<div class="row"><button>حفظ التعديل</button>${isAdmin() ? '<button type="button" class="alt" id="delV">حذف السيارة</button>' : ""}</div></details>
+  <div class="muted">المحرك: <span class="ltr">${esc(v.engineName || "غير مسجل")}</span> — الحقن: <span class="ltr">${esc(v.injection || "غير مسجل")}</span></div></form>
+  <div class="row" style="margin-bottom:12px"><button id="addJob">＋ زيارة جديدة</button></div><div id="jobs"></div>`;
+  const vf = $("#vf"); bindVehicleForm(vf, v);
+  const stores = [], saveVisits = () => stores.forEach(f => f());
+  vf.onsubmit = e => {
+    e.preventDefault();
+    const now = readVehicle(vf, v), diff = changed(now, v);
+    if ("customerName" in diff || "phone" in diff) diff.customerId = customerFor(now);
+    if (Object.keys(diff).length) save("vehicles", id, diff);
+    saveVisits(); toast("تم الحفظ"); vehiclePage(id);
+  };
+  if (isAdmin()) $("#delV").onclick = () => {
+    if (!confirm("حذف السيارة وكل زياراتها نهائيا؟")) return;
+    jobs.forEach(j => remove("jobs", j.id)); remove("vehicles", id); location.hash = "archive";
+  };
+  $("#addJob").onclick = () => {
+    saveVisits();
+    save("jobs", newId("jobs"), { vehicleId: id, dateIn: today(), dateOut: "", status: "open", complaint: "", faults: "", repairs: "", parts: "", damages: [], createdAt: Date.now() });
+    vehiclePage(id);
+  };
+  jobs.forEach((j, n) => {
+    const form = document.createElement("form"); form.className = "card";
+    const damages = structuredClone(j.damages || []);
+    form.innerHTML = `<details ${n === 0 ? "open" : ""}><summary><b>زيارة ${esc(j.dateIn)}</b> <span class="tag ${j.status === "done" ? "ok" : ""}">${j.status === "done" ? "منتهية" : "قيد العمل"}</span></summary>
+    <div class="grid">${field("dateIn", "تاريخ الدخول", j.dateIn, 'type="date" required')}${field("dateOut", "تاريخ الخروج", j.dateOut, 'type="date"')}
+    <div><label>الحالة</label><select name="status"><option value="open">قيد العمل</option><option value="done" ${j.status === "done" ? "selected" : ""}>منتهية</option></select></div></div>
+    ${area("complaint", "شكوى الزبون", j.complaint)}${area("faults", "الأعطال", j.faults)}${area("repairs", "الإصلاحات", j.repairs)}${area("parts", "قطع الغيار", j.parts)}
+    <h3>الخدوش والضربات</h3><div class="dmg"></div>
+    <div class="row"><button>حفظ الزيارة</button><button type="button" class="alt" data-act="print">طباعة / PDF</button><button type="button" class="alt" data-act="wa">إرسال التقرير بالواتساب</button><button type="button" class="alt" data-act="img">مشاركة صورة التقرير</button>${isAdmin() ? '<button type="button" class="alt" data-act="del">حذف</button>' : ""}</div></details>`;
+    $("#jobs").append(form);
+    damageEditor($(".dmg", form), damages);
+    let before = j;
+    const store = () => {
+      const now = { ...values(form), damages: structuredClone(damages) };
+      delete now.engineId;
+      const diff = changed(now, before);
+      if (Object.keys(diff).length) { save("jobs", j.id, diff); before = { ...before, ...diff }; }
+      return before;
+    };
+    stores.push(store);
+    form.onsubmit = e => { e.preventDefault(); store(); toast("تم حفظ الزيارة"); };
+    form.querySelectorAll("[data-act]").forEach(b => b.onclick = () => {
+      if (b.dataset.act === "del") { if (confirm("حذف هذه الزيارة؟")) { stores.splice(stores.indexOf(store), 1); saveVisits(); remove("jobs", j.id); vehiclePage(id); } return; }
+      if (!form.reportValidity()) return;
+      ({ print: printReport, wa: whatsapp, img: shareImage })[b.dataset.act](data.vehicles.get(id), store());
+    });
+  });
+}
+
+/* ---------- report: engine section shows name and injection system only ---------- */
+const reportRows = (v, j) => [
+  ["الزبون", v.customerName], ["الهاتف", v.phone], ["السيارة", `${v.brand} ${v.model} ${v.year}`], ["اللوحة", v.plate], ["VIN", v.vin], ["اللون", v.color], ["العداد (كلم)", v.km],
+  ["المحرك", v.engineName || "غير مسجل"], ["نظام الحقن", v.injection || "غير مسجل"],
+  ["الدخول", j.dateIn], ["الخروج", j.dateOut], ["الحالة", j.status === "done" ? "منتهية" : "قيد العمل"],
+  ["الشكوى", j.complaint], ["الأعطال", j.faults], ["الإصلاحات", j.repairs], ["قطع الغيار", j.parts], ["الأضرار عند الاستقبال", damageText(j.damages || [])]
+].filter(r => r[1]);
+function printReport(v, j) {
+  $("#print").innerHTML = `<h2 dir="ltr">ULTRA DIESEL SERVICE</h2><table>${reportRows(v, j).map(([a, b]) => `<tr><td>${a}</td><td><bdi>${esc(b)}</bdi></td></tr>`).join("")}</table>${j.damages?.length ? drawViews(j.damages) : ""}`;
+  window.print();
+}
+// Keeps dates and Latin names in order inside Arabic lines (picture and WhatsApp message).
+const iso = v => /[\u0600-\u06ff]/.test(v) ? v : `\u2066${v}\u2069`;
+// Local Algerian numbers get the 213 prefix. Returns "" when the number is unusable.
+function waPhone(value) {
+  let p = String(value || "").replace(/[٠-٩]/g, d => d.charCodeAt(0) - 1632).replace(/\D/g, "");
+  if (p.startsWith("00")) p = p.slice(2); else if (p.startsWith("0")) p = "213" + p.slice(1); else if (/^[567]\d{8}$/.test(p)) p = "213" + p;
+  return p.length >= 11 && p.length <= 15 ? p : "";
+}
+const reportIntro = j => j.status === "done" ? "هذا تقرير سيارتكم بعد انتهاء الأشغال:" : "لقد استلمنا سيارتكم في الورشة، وهذا تقرير الاستلام:";
+function reportText(v, j) {
+  const rows = reportRows(v, j).filter(r => !["الزبون", "الهاتف", "الأضرار عند الاستقبال"].includes(r[0]));
+  return `*ULTRA DIESEL SERVICE*\nالسلام عليكم ${v.customerName}،\n${reportIntro(j)}\n\n${rows.map(([a, b]) => `*${a}:* ${iso(b)}`).join("\n")}\n\n*الخدوش والضربات عند الاستلام:*\n${damageText(j.damages || []) || "لم تسجل أضرار"}\n\nشكرا لثقتكم.`;
+}
+// WhatsApp opens with the message ready; the user presses send.
+function whatsapp(v, j) {
+  const url = `https://wa.me/${waPhone(v.phone)}?text=${encodeURIComponent(reportText(v, j))}`;
+  if (!window.open(url, "_blank")) location.href = url;
+}
+
+// A wa.me link cannot carry a picture, so the report with the car diagram is shared as an image.
+async function reportImage(v, j) {
+  const W = 1000, pad = 40, canvas = document.createElement("canvas"), c = canvas.getContext("2d");
+  const font = size => `${size}px system-ui, "Noto Sans Arabic", sans-serif`;
+  c.font = font(28);
+  const wrap = text => String(text).split("\n").flatMap(line => {
+    const out = [""];
+    for (const word of line.split(" ")) {
+      const next = out.at(-1) ? out.at(-1) + " " + word : word;
+      if (c.measureText(next).width > W - 2 * pad && out.at(-1)) out.push(word); else out[out.length - 1] = next;
+    }
+    return out;
+  });
+  const lines = reportRows(v, j).filter(r => r[0] !== "الهاتف").flatMap(([a, b]) => wrap(`${a}: ${iso(b)}`));
+  const box = document.createElement("div"); box.innerHTML = drawViews(j.damages || []);
+  const pictures = await Promise.all([...box.querySelectorAll("svg")].map(async (svg, i) => {
+    svg.setAttribute("xmlns", "http://www.w3.org/2000/svg"); svg.setAttribute("width", "460"); svg.setAttribute("height", "250");
+    const img = new Image(); img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(svg));
+    await img.decode(); return [VIEWS[i][1], img];
+  }));
+  const top = 130 + lines.length * 44 + 20;
+  canvas.width = W; canvas.height = top + 2 * 300 + pad;
+  c.fillStyle = "#fff"; c.fillRect(0, 0, W, canvas.height);
+  c.fillStyle = "#8a0000"; c.fillRect(0, 0, W, 90);
+  c.fillStyle = "#fff"; c.font = font(40); c.textAlign = "center"; c.fillText("ULTRA DIESEL SERVICE", W / 2, 58);
+  c.direction = "rtl"; c.textAlign = "right"; c.fillStyle = "#111"; c.font = font(28);
+  lines.forEach((line, i) => c.fillText(line, W - pad, 140 + i * 44));
+  c.textAlign = "center";
+  pictures.forEach(([title, img], i) => {
+    const x = i % 2 ? pad : W - pad - 460, y = top + Math.floor(i / 2) * 300;
+    c.fillText(title, x + 230, y + 30); c.drawImage(img, x, y + 40, 460, 250);
+  });
+  return new Promise(done => canvas.toBlob(done, "image/png"));
+}
+async function shareImage(v, j) {
+  try {
+    const file = new File([await reportImage(v, j)], `report-${today()}.png`, { type: "image/png" });
+    if (navigator.canShare?.({ files: [file] })) return await navigator.share({ files: [file] });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    toast("حفظت الصورة في التنزيلات. أرسلها من الواتساب.");
+  } catch (e) { if (e.name !== "AbortError") toast("تعذرت مشاركة الصورة: " + e.message); }
+}
+
+/* ---------- engines ---------- */
+const ENGINE_FIELDS = [["brand", "الماركة *"], ["model", "نوع السيارة *"], ["generation", "الجيل"], ["years", "السنوات"], ["capacity", "السعة *"], ["code", "رمز المحرك"], ["power", "القوة"], ["cylinders", "عدد الأسطوانات"], ["system", "نظام الحقن"], ["injectorRef", "مرجع البخاخ"], ["pumpRef", "مرجع المضخة"], ["source", "المصدر"]];
+function enginesPage() {
+  let editing = null;
+  app.innerHTML = `<form id="ef" class="card"><details><summary id="eTitle">＋ إضافة محرك</summary><div class="grid">${ENGINE_FIELDS.map(([k, l]) => field(k, l, "", `dir="auto" ${["brand", "model", "capacity"].includes(k) ? "required" : ""} ${k === "system" ? 'list="systems"' : ""}`)).join("")}</div>
+  <datalist id="systems"><option value="Bosch"><option value="Siemens"><option value="Siemens / Continental"><option value="Delphi"><option value="Denso"></datalist>
+  <label><input type="checkbox" name="verified" style="width:auto"> مؤكد من مصدر موثوق</label>
+  <div class="row"><button>حفظ المحرك</button><button type="button" class="alt" id="eCancel">إلغاء</button></div></details></form>
+  <div class="row" style="margin-bottom:12px"><button id="catalog">إضافة قاعدة محركات الديزل (${CATALOG.length})</button><button class="alt" id="seed">إضافة أمثلة Peugeot 207 (غير مؤكدة)</button></div>
+  <input id="q" placeholder="ابحث: الاسم، الرمز، السعة، النظام"><div id="results" style="margin-top:12px"></div>`;
+  const form = $("#ef");
+  suggestCar(form);
+  const reset = () => { editing = null; form.reset(); $("#eTitle").textContent = "＋ إضافة محرك"; $("details", form).open = false; };
+  $("#eCancel").onclick = reset;
+  form.onsubmit = e => {
+    e.preventDefault();
+    const f = values(form); f.verified = !!f.verified;
+    if (f.verified && !f.source) return toast("اكتب المصدر قبل تحديد المحرك كمؤكد");
+    save("engines", editing?.id || newId("engines"), editing ? changed(f, { verified: false, ...editing }) : f);
+    toast("تم حفظ المحرك"); reset(); draw();
+  };
+  $("#seed").onclick = () => {
+    if (!loaded.engines) return toast("انتظر تحميل البيانات");
+    let n = 0;
+    [["bosch-14", "1.4 HDi", "Bosch"], ["siemens-14", "1.4 HDi", "Siemens"], ["continental-16", "1.6 HDi", "Siemens / Continental"]].forEach(([key, capacity, system]) => {
+      const id = "peugeot207-" + key;
+      if (data.engines.has(id)) return;
+      save("engines", id, { brand: "Peugeot", model: "207", capacity, system, code: "", source: "حسب صاحب الورشة", verified: false }); n++;
+    });
+    toast(n ? `أضيف ${n}` : "الأمثلة موجودة"); draw();
+  };
+  $("#catalog").onclick = () => {
+    if (!loaded.engines) return toast("انتظر تحميل البيانات");
+    const missing = catalogEngines().filter(e => !data.engines.has(e.id));
+    if (!missing.length) return toast("كل محركات القاعدة موجودة");
+    if (!confirm(`ستتم إضافة ${missing.length} محرك (غير مؤكدة). متابعة؟`)) return;
+    missing.forEach(({ id, ...fields }) => save("engines", id, fields));
+    toast(`أضيف ${missing.length} محرك`); draw();
+  };
+  const draw = () => {
+    const words = $("#q").value.split(/\s+/).map(norm).filter(Boolean);
+    const text = e => norm([e.brand, e.model, e.generation, e.capacity, e.code, e.power, e.system].join(" "));
+    const found = list("engines").filter(e => words.every(w => text(e).includes(w)))
+      .sort((a, b) => engineLabel(a).localeCompare(engineLabel(b)));
+    $("#results").innerHTML = found.map(e => `<div class="card"><b class="ltr">${esc(e.brand)} ${esc(e.model)} — ${esc(engineName(e))}</b> <span class="tag ${e.verified ? "ok" : ""}">${e.verified ? "مؤكد" : "غير مؤكد"}</span>
+      ${ENGINE_FIELDS.filter(([k]) => !["brand", "model", "capacity", "code"].includes(k) && e[k]).map(([k, l]) => `<div class="muted">${l}: <bdi>${esc(e[k])}</bdi></div>`).join("")}
+      <div class="row"><button class="alt" data-edit="${esc(e.id)}">تعديل</button>${isAdmin() ? `<button class="alt" data-del="${esc(e.id)}">حذف</button>` : ""}</div></div>`).join("")
+      || `<div class="card muted">${loaded.engines ? "لا توجد محركات" : "جارٍ التحميل…"}</div>`;
+    app.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => {
+      editing = { ...data.engines.get(b.dataset.edit) };
+      ENGINE_FIELDS.forEach(([k]) => form.elements[k].value = editing[k] || "");
+      form.elements.verified.checked = !!editing.verified;
+      $("#eTitle").textContent = "تعديل محرك"; $("details", form).open = true; scrollTo(0, 0);
+    });
+    app.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { if (confirm("حذف هذا المحرك؟")) { remove("engines", b.dataset.del); draw(); } });
+  };
+  $("#q").oninput = draw; onData = draw; draw();
+}
+
+/* ---------- backup: import only adds missing records, never overwrites ---------- */
+function validBackup(b) {
+  if (b?.app !== "ultra-diesel-service" || b.version !== 1) return false;
+  const text = (o, keys) => keys.every(k => typeof o[k] === "string");
+  const need = {
+    customers: o => text(o, ["name"]), vehicles: o => text(o, ["customerName", "brand", "model"]),
+    jobs: o => text(o, ["vehicleId", "dateIn"]) && (o.damages === undefined || (Array.isArray(o.damages) && o.damages.every(d => d && Number.isFinite(d.x) && Number.isFinite(d.y)))),
+    engines: o => text(o, ["brand", "model", "capacity"])
+  };
+  return COLS.every(c => Array.isArray(b[c]) && b[c].every(o => o && typeof o.id === "string" && /^[A-Za-z0-9_-]{1,100}$/.test(o.id) && need[c](o)));
+}
+function backupPage() {
+  app.innerHTML = `<div class="card"><h2>النسخ الاحتياطي</h2><p class="muted">ملف واحد يضم الزبائن والسيارات والزيارات والمحركات. فيه بيانات خاصة، فلا ترفعه إلى GitHub.</p><div class="row"><button id="exp">تصدير نسخة</button></div></div>
+  <div class="card"><h3>استعادة</h3><p class="muted">تُضاف السجلات الناقصة فقط، ولا يُستبدل أي سجل موجود.</p><input type="file" id="imp" accept=".json,application/json"></div>
+  <div class="card"><div>${esc(me.name)} — ${isAdmin() ? "مدير" : "عضو"}</div><div class="row"><button class="alt" id="out">تسجيل الخروج</button></div></div>`;
+  $("#exp").onclick = () => {
+    if (!COLS.every(c => loaded[c])) return toast("انتظر تحميل كل البيانات");
+    const backup = { app: "ultra-diesel-service", version: 1, date: new Date().toISOString(), ...Object.fromEntries(COLS.map(c => [c, list(c)])) };
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 1)], { type: "application/json" }));
+    a.download = `ultra-diesel-backup-${today()}.json`; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  };
+  $("#imp").onchange = async e => {
+    const file = e.target.files[0]; e.target.value = "";
+    if (!file) return;
+    if (!COLS.every(c => loaded[c])) return toast("انتظر تحميل كل البيانات");
+    let b; try { b = JSON.parse(await file.text()); } catch { return toast("الملف تالف"); }
+    if (!validBackup(b)) return toast("الملف ليس نسخة احتياطية صالحة. لم يتغير شيء.");
+    const missing = COLS.flatMap(c => b[c].filter(o => !data[c].has(o.id)).map(o => [c, o]));
+    if (!missing.length) return toast("كل السجلات موجودة");
+    if (!confirm(`ستتم إضافة ${missing.length} سجل. متابعة؟`)) return;
+    for (let i = 0; i < missing.length; i += 400) {
+      const batch = writeBatch(db);
+      missing.slice(i, i + 400).forEach(([c, o]) => batch.set(doc(db, c, o.id), o));
+      batch.commit().catch(writeError);
+    }
+    toast("تمت الإضافة");
+  };
+  $("#out").onclick = () => signOut(auth);
+}
+</script>
+</body>
+</html>
