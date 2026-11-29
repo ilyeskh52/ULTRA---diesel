@@ -65,7 +65,10 @@ button:disabled{opacity:.5}
  #print{display:block;padding:10px;font-size:13px}
  #print table{width:100%;border-collapse:collapse;margin-bottom:10px}
  #print td{border:1px solid #888;padding:5px;vertical-align:top;white-space:pre-wrap}
- #print td:first-child{width:30%;font-weight:bold}
+ #print td:first-child{width:30%;font-weight:bold;background:rgba(217,32,39,.09);print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ #print .wm{position:fixed;top:50%;left:50%;width:430px;transform:translate(-50%,-50%);opacity:.08;z-index:-1;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ #print .art{text-align:center;margin-top:10px;break-inside:avoid;color:#a30000}
+ #print .art img{display:block;width:62%;margin:4px auto 0}
  #print .views{grid-template-columns:repeat(4,1fr)}
  #print .head{display:flex;align-items:center;gap:12px;border-bottom:3px solid #d92027;padding-bottom:8px;margin-bottom:10px;direction:ltr}
  #print .head img{width:64px;height:64px;print-color-adjust:exact;-webkit-print-color-adjust:exact}
@@ -99,6 +102,19 @@ button:disabled{opacity:.5}
  [data-theme=light] .tag.ok{background:#14652f;color:#fff}
  [data-theme=light] .views figure{background:#ececee}
  [data-theme=light] #toast{background:#fff;color:#111}
+}
+@media screen{
+ body{background-image:radial-gradient(ellipse at top,rgba(225,6,0,.16),transparent 70%);background-repeat:no-repeat;background-size:100% 620px}
+ body::before,body::after{content:"";position:fixed;left:0;right:0;bottom:0;z-index:-1;pointer-events:none}
+ body::before{top:0;background:var(--logo,none) center 45%/min(80vw,460px) no-repeat;opacity:.09}
+ body::after{height:230px;background:var(--art,none) center bottom/min(100%,760px) auto no-repeat;opacity:.45}
+ .card{background:rgba(24,24,24,.86);box-shadow:0 6px 18px rgba(0,0,0,.28)}
+ [data-theme=light] .card{background:rgba(255,255,255,.86);box-shadow:0 4px 14px rgba(0,0,0,.09)}
+ h2{border-inline-start:5px solid #e10600;padding-inline-start:10px}
+ button:not(.alt),.btn{background-image:linear-gradient(135deg,#e10600,#9d0000)}
+ .sugg button,[data-theme=light] .sugg button{background-image:none}
+ nav a.on{background:linear-gradient(135deg,#e10600,#8c0000)}
+ main{padding-bottom:90px}
 }
 </style>
 </head>
@@ -169,6 +185,20 @@ function setTheme(mode) {
   document.documentElement.dataset.theme = mode === "system" ? (lightSystem.matches ? "light" : "dark") : mode;
 }
 lightSystem.addEventListener("change", () => setTheme(theme));
+
+/* ---------- own drawing of a high-pressure pump, rail and injectors (background and reports) ---------- */
+const injectionArt = (line, accent = "#d92027") => {
+  const injector = x => `<rect x="${x - 10}" y="64" width="20" height="10"/><path d="M${x} 74C${x} 94 ${x + 34} 80 ${x + 34} 100" stroke="${accent}"/>
+    <g transform="translate(${x + 34} 0)"><rect x="-9" y="100" width="18" height="14" rx="3"/><path d="M9 105h16v11h-8"/><rect x="-14" y="114" width="28" height="28" rx="5"/><path d="M-19 142h38l-7 14h-24zM-9 156v30h18v-30M-6 186l4 18h4l4-18"/><path d="M0 209l-15 16M0 209v18M0 209l15 16" stroke="${accent}" stroke-dasharray="5 4"/></g>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="230" viewBox="0 0 1000 230" fill="none" stroke="${line}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="330" y="30" width="580" height="34" rx="17"/><rect x="600" y="10" width="40" height="20" rx="3"/><rect x="910" y="36" width="26" height="22" rx="4"/>
+    <rect x="85" y="80" width="150" height="130" rx="28"/><circle cx="160" cy="145" r="44"/><circle cx="160" cy="145" r="16"/><circle cx="108" cy="103" r="7"/><circle cx="212" cy="103" r="7"/><circle cx="108" cy="187" r="7"/><circle cx="212" cy="187" r="7"/>
+    <rect x="48" y="126" width="37" height="38" rx="5"/><path d="M58 126v38M71 126v38"/><rect x="140" y="58" width="40" height="22" rx="4"/><path d="M160 58V47H330" stroke="${accent}" stroke-width="7"/>
+    ${[390, 520, 650, 780].map(injector).join("")}</svg>`;
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+};
+document.documentElement.style.setProperty("--logo", `url("${$("#logo").src}")`);
+document.documentElement.style.setProperty("--art", `url("${injectionArt("#8a8a8a")}")`);
 
 /* ---------- fuel injection systems ---------- */
 const SYSTEMS = [["Bosch", "بوش"], ["Delphi", "دلفي"], ["Siemens", "سيمانس"], ["Continental", "كونتيننتال"], ["Piezo", "بيزو"]];
@@ -567,12 +597,34 @@ function vehicleFields(v = {}) {
   <div class="grid">${field("brand", "الماركة *", v.brand, 'required dir="auto" placeholder="اكتب حرفا"')}${field("model", "نوع السيارة *", v.model, 'required dir="auto" placeholder="حسب الماركة"')}
   ${field("year", "سنة الإنتاج", v.year, 'inputmode="numeric" maxlength="4" pattern="(19[5-9][0-9]|20[0-9]{2})" title="أربعة أرقام مثل 2008"')}
   ${field("color", "اللون", v.color)}${field("km", "العداد (كلم)", v.km, 'inputmode="numeric"')}</div>
-  <label>المحرك ونظام الحقن (من قاعدة المحركات)</label><select name="engineId"></select><div class="muted" id="engineNote"></div>`;
+  <label>المحرك ونظام الحقن (من قاعدة المحركات)</label><select name="engineId"></select><div class="muted" id="engineNote"></div>
+  <label>نوع النظام</label><select name="injection"></select>`;
 }
 
 function bindVehicleForm(form, v = {}) {
   const el = form.elements;
+  // The five systems, plus whatever the saved vehicle or the chosen engine records (for example Denso).
+  const setSystem = value => {
+    const names = SYSTEMS.map(x => x[0]);
+    if (value && !names.includes(value)) names.push(value);
+    el.injection.innerHTML = '<option value="">غير مسجل</option>' + names.map(n => {
+      const ar = SYSTEMS.find(x => x[0] === n)?.[1];
+      return `<option value="${esc(n)}">${esc(n)}${ar ? " - " + ar : ""}</option>`;
+    }).join("");
+    el.injection.value = value;
+  };
+  let auto = "";
+  // Choosing an engine fills in its system; a system picked by hand stays when the engine has none.
+  const follow = () => {
+    const id = el.engineId.value;
+    const system = !id ? "" : id === v.engineId ? v.injection || "" : data.engines.get(id)?.system || "";
+    if (system) { setSystem(system); auto = system; }
+    else if (auto && el.injection.value === auto) { setSystem(""); auto = ""; }
+  };
+  setSystem(v.injection || "");
+  el.engineId.addEventListener("change", follow);
   const fill = () => {
+    const previous = el.engineId.value;
     const b = norm(el.brand.value), m = norm(el.model.value), current = el.engineId.value || v.engineId || "";
     const matches = list("engines").filter(e => (!b || norm(e.brand).includes(b)) && (!m || norm(e.model).includes(m))).sort(byEngine);
     // A saved choice stays as it was recorded, even if the engine record was edited or deleted later.
@@ -583,6 +635,7 @@ function bindVehicleForm(form, v = {}) {
     el.engineId.innerHTML = html;
     el.engineId.value = [...el.engineId.options].some(o => o.value === current) ? current : "";
     $("#engineNote", form).textContent = matches.length ? "" : "لا يوجد محرك مطابق. أضفه من صفحة المحركات.";
+    if (el.engineId.value !== previous) follow();
   };
   fill();
   suggestCar(form);
@@ -611,7 +664,7 @@ function readVehicle(form, before = {}) {
     vin: f.vin, brand: f.brand, model: f.model, year: f.year, color: f.color, km: f.km,
     engineId: f.engineId,
     engineName: keep ? before.engineName : e ? engineName(e) : "",
-    injection: keep ? before.injection : e ? e.system || "" : ""
+    injection: f.injection
   };
 }
 
@@ -776,10 +829,12 @@ function vehiclePage(id) {
 }
 
 /* ---------- report: engine section shows name and injection system only ---------- */
+const dmy = d => d ? d.split("-").reverse().join("/") : d;
+const ART_TITLE = "أنظمة حقن الوقود ومضخات الضغط العالي";
 const reportRows = (v, j) => [
   ["الزبون", v.customerName], ["الهاتف", v.phone], ["السيارة", `${v.brand} ${v.model} ${v.year}`], ["اللوحة", v.plate], ["VIN", v.vin], ["اللون", v.color], ["العداد (كلم)", v.km],
   ["المحرك", v.engineName || "غير مسجل"], ["نظام الحقن", v.injection || "غير مسجل"],
-  ["الدخول", j.dateIn], ["الخروج", j.dateOut], ["الحالة", j.status === "done" ? "منتهية" : "قيد العمل"],
+  ["الدخول", dmy(j.dateIn)], ["الخروج", dmy(j.dateOut)], ["الحالة", j.status === "done" ? "منتهية" : "قيد العمل"],
   ["العامل المكلف", j.worker], ["الشكوى", j.complaint], ["الأعطال", j.faults], ["الإصلاحات", j.repairs], ["قطع الغيار", j.parts], ["الأضرار عند الاستقبال", damageText(j.damages || [])]
 ].filter(r => r[1]);
 // Workshop identity, as printed on its business card.
@@ -799,12 +854,13 @@ const receiptNumber = j => `${j.dateIn.replaceAll("-", "")}-${new Date(j.created
 const receiptRows = (v, j) => [["رقم الوصل", receiptNumber(j)], ...reportRows(v, j).filter(r => !["الخروج", "الحالة", "الإصلاحات", "قطع الغيار"].includes(r[0]))];
 
 async function printDocument(title, rows, damages, receipt) {
-  $("#print").innerHTML = `<div class="head"><img src="${$("#logo").src}" alt=""><div><b>${SHOP.name}</b><span>${esc(SHOP.fr)}</span><br><bdi>${SHOP.ar}</bdi></div></div>
+  $("#print").innerHTML = `<img class="wm" src="${$("#logo").src}" alt=""><div class="head"><img src="${$("#logo").src}" alt=""><div><b>${SHOP.name}</b><span>${esc(SHOP.fr)}</span><br><bdi>${SHOP.ar}</bdi></div></div>
   <div class="title"><b>${title}</b></div>
   <table>${rows.map(([a, b]) => `<tr><td>${a}</td><td><bdi>${esc(b)}</bdi></td></tr>`).join("")}</table>${receipt || damages.length ? drawViews(damages) : ""}
+  <div class="art"><b>${ART_TITLE}</b><img src="${injectionArt("#333")}" alt=""></div>
   ${receipt ? '<div class="sign"><div>توقيع الزبون</div><div>توقيع الورشة</div></div>' : ""}
   <div class="foot">${contacts().map(([a, b, href]) => `<div>${a}: <bdi dir="ltr">${href ? `<a href="${href}">${b}</a>` : b}</bdi></div>`).join("")}<div><bdi dir="ltr">${SHOP.social}</bdi></div></div>`;
-  await $("#print img").decode().catch(() => {});
+  await Promise.all([...$("#print").querySelectorAll("img")].map(img => img.decode().catch(() => {})));
   window.print();
 }
 const printReport = (v, j) => printDocument("تقرير السيارة", reportRows(v, j), j.damages || [], false);
@@ -818,9 +874,23 @@ function waPhone(value) {
   return p.length >= 11 && p.length <= 15 ? p : "";
 }
 const reportIntro = j => j.status === "done" ? "هذا تقرير سيارتكم بعد انتهاء الأشغال:" : "لقد استلمنا سيارتكم في الورشة، وهذا تقرير الاستلام:";
+const SECTIONS = [
+  ["🚗 *بيانات السيارة*", ["السيارة", "اللوحة", "VIN", "اللون", "العداد (كلم)"]],
+  ["⚙️ *المحرك ونظام الحقن*", ["المحرك", "نظام الحقن"]],
+  ["📋 *تفاصيل الزيارة*", ["الدخول", "الخروج", "الحالة", "العامل المكلف", "الشكوى", "الأعطال", "الإصلاحات", "قطع الغيار"]]
+];
 function reportText(v, j) {
-  const rows = reportRows(v, j).filter(r => !["الزبون", "الهاتف", "الأضرار عند الاستقبال"].includes(r[0]));
-  return `*ULTRA DIESEL SERVICE*\nالسلام عليكم ${v.customerName}،\n${reportIntro(j)}\n\n${rows.map(([a, b]) => `*${a}:* ${iso(b)}`).join("\n")}\n\n*الخدوش والضربات عند الاستلام:*\n${damageText(j.damages || []) || "لم تسجل أضرار"}\n\nشكرا لثقتكم.\n\n*للتواصل مع الورشة:*\n${contacts().map(([a, b]) => `${a}:\n\u200E${b}`).join("\n")}`;
+  const rows = reportRows(v, j), line = "━━━━━━━━━━━━";
+  const sections = SECTIONS.map(([title, names]) => [title, ...rows.filter(r => names.includes(r[0])).map(([a, b]) => `▪️ *${a}:* ${iso(b)}`)].join("\n"));
+  return [
+    `🔧 *${SHOP.name}*\n_${SHOP.ar}_`,
+    `السلام عليكم ${v.customerName}،\n${reportIntro(j)}`,
+    ...sections,
+    `⚠️ *الخدوش والضربات عند الاستلام*\n${damageText(j.damages || []) || "لم تسجل أضرار"}`,
+    "🤝 شكرا لثقتكم.",
+    // Each value sits alone on its line, with no hidden characters after it, so WhatsApp turns it into a working link.
+    `📞 *للتواصل مع الورشة:*\n${contacts().map(([a, b]) => `${a}:\n‎${b}`).join("\n")}`
+  ].join(`\n${line}\n`);
 }
 // WhatsApp opens with the message ready; the user presses send.
 function whatsapp(v, j) {
@@ -830,48 +900,81 @@ function whatsapp(v, j) {
 
 // A wa.me link cannot carry a picture, so the report with the car diagram is shared as an image.
 async function documentImage(title, rows, damages, receipt) {
-  const W = 1000, pad = 40, canvas = document.createElement("canvas"), c = canvas.getContext("2d");
+  const W = 1000, pad = 40, labelW = 270, canvas = document.createElement("canvas"), c = canvas.getContext("2d");
   const font = (size, weight = "") => `${weight} ${size}px system-ui, "Noto Sans Arabic", sans-serif`;
-  c.font = font(28);
-  const wrap = text => String(text).split("\n").flatMap(line => {
+  const load = async src => { const img = new Image(); img.src = src; await img.decode(); return img; };
+  c.font = font(25);
+  const wrap = (text, width) => String(text).split("\n").flatMap(line => {
     const out = [""];
     for (const word of line.split(" ")) {
       const next = out.at(-1) ? out.at(-1) + " " + word : word;
-      if (c.measureText(next).width > W - 2 * pad && out.at(-1)) out.push(word); else out[out.length - 1] = next;
+      if (c.measureText(next).width > width && out.at(-1)) out.push(word); else out[out.length - 1] = next;
     }
     return out;
   });
-  const lines = rows.filter(r => receipt || r[0] !== "الهاتف").flatMap(([a, b]) => wrap(`${a}: ${iso(b)}`));
+  const table = rows.filter(r => receipt || r[0] !== "الهاتف").map(([a, b]) => {
+    const lines = wrap(b, W - 2 * pad - labelW - 30);
+    return { a, lines, h: lines.length * 34 + 18 };
+  });
   const box = document.createElement("div"); box.innerHTML = drawViews(damages);
   const pictures = await Promise.all([...box.querySelectorAll("svg")].map(async (svg, i) => {
-    svg.setAttribute("xmlns", "http://www.w3.org/2000/svg"); svg.setAttribute("width", "460"); svg.setAttribute("height", "250");
-    const img = new Image(); img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(svg));
-    await img.decode(); return [VIEWS[i][1], img];
+    svg.setAttribute("xmlns", "http://www.w3.org/2000/svg"); svg.setAttribute("width", "400"); svg.setAttribute("height", "218");
+    return [VIEWS[i][1], await load("data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(svg)))];
   }));
   const logo = $("#logo"); await logo.decode();
-  const text = 250, top = text + lines.length * 44 + 10, afterViews = top + 600, footer = afterViews + (receipt ? 150 : 20);
-  canvas.width = W; canvas.height = footer + 50 + contacts().length * 38;
-  c.fillStyle = "#fff"; c.fillRect(0, 0, W, canvas.height);
-  c.drawImage(logo, pad, 25, 110, 110);
-  c.fillStyle = "#222"; c.textAlign = "left"; c.font = font(40, "bold"); c.fillText(SHOP.name, pad + 135, 65);
-  c.font = font(23); c.fillText(SHOP.fr, pad + 135, 100);
-  c.direction = "rtl"; c.fillText(SHOP.ar, pad + 135, 133);
-  c.fillStyle = "#d92027"; c.fillRect(pad, 150, W - 2 * pad, 6);
-  c.textAlign = "center"; c.font = font(34, "bold"); c.fillText(title, W / 2, 203);
-  c.textAlign = "right"; c.fillStyle = "#111"; c.font = font(28);
-  lines.forEach((line, i) => c.fillText(line, W - pad, text + i * 44));
-  c.textAlign = "center";
-  pictures.forEach(([name, img], i) => {
-    const x = i % 2 ? pad : W - pad - 460, y = top + Math.floor(i / 2) * 300;
-    c.fillText(name, x + 230, y + 30); c.drawImage(img, x, y + 40, 460, 250);
+  const art = await load(injectionArt("#333"));
+  const tableTop = 290, viewsTop = tableTop + table.reduce((n, r) => n + r.h, 0) + 25;
+  const artTop = viewsTop + 2 * 270 + 10, signTop = artTop + 220;
+  const footer = signTop + (receipt ? 140 : 0), footerH = 50 + contacts().length * 38;
+  canvas.width = W; canvas.height = footer + footerH;
+  const fill = (color, x, y, w, h, r = 0) => { c.fillStyle = color; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); };
+  const write = (text, x, y, size, color = "#111", align = "right", weight = "", direction = "rtl") => {
+    c.font = font(size, weight); c.fillStyle = color; c.textAlign = align; c.direction = direction; c.fillText(text, x, y, W - 2 * pad);
+  };
+  fill("#fff", 0, 0, W, canvas.height);
+  // Company logo behind the details.
+  c.globalAlpha = .08; c.drawImage(logo, (W - 620) / 2, (tableTop + artTop - 620) / 2, 620, 620); c.globalAlpha = 1;
+
+  const band = c.createLinearGradient(0, 0, W, 180); band.addColorStop(0, "#000"); band.addColorStop(1, "#8c0000");
+  fill(band, 0, 0, W, 180); fill("#e10600", 0, 180, W, 7);
+  c.drawImage(logo, pad, 30, 120, 120);
+  write(SHOP.name, pad + 145, 72, 42, "#fff", "left", "bold", "ltr");
+  write(SHOP.fr, pad + 145, 111, 23, "#fff", "left", "", "ltr");
+  write(SHOP.ar, pad + 145, 148, 24, "#ffd6d6", "left");
+
+  c.font = font(32, "bold");
+  const pill = c.measureText(title).width + 90;
+  fill("#c40000", (W - pill) / 2, 210, pill, 58, 29);
+  write(title, W / 2, 250, 32, "#fff", "center", "bold");
+
+  let y = tableTop;
+  table.forEach((r, i) => {
+    if (i % 2 === 0) fill("rgba(0,0,0,.035)", pad, y, W - 2 * pad, r.h);
+    fill("rgba(217,32,39,.10)", W - pad - labelW, y, labelW, r.h);
+    fill("#d8d8d8", pad, y + r.h - 1, W - 2 * pad, 1);
+    write(r.a, W - pad - 15, y + 35, 24, "#7a0000", "right", "bold");
+    r.lines.forEach((text, k) => write(iso(text), W - pad - labelW - 15, y + 35 + k * 34, 25));
+    y += r.h;
   });
+
+  pictures.forEach(([name, img], i) => {
+    const x = i % 2 ? pad : W - pad - 450, top = viewsTop + Math.floor(i / 2) * 270;
+    fill("rgba(0,0,0,.045)", x, top, 450, 260, 16);
+    write(name, x + 225, top + 30, 23, "#222", "center");
+    c.drawImage(img, x + 25, top + 38, 400, 218);
+  });
+
+  write(ART_TITLE, W / 2, artTop + 28, 26, "#a30000", "center", "bold");
+  c.drawImage(art, (W - 760) / 2, artTop + 36, 760, 175);
+
   if (receipt) {
     [["توقيع الزبون", W - pad - 200], ["توقيع الورشة", pad + 200]].forEach(([label, x]) => {
-      c.fillText(label, x, afterViews + 35); c.fillRect(x - 180, afterViews + 120, 360, 2);
+      write(label, x, signTop + 30, 26, "#111", "center", "bold"); fill("#444", x - 180, signTop + 110, 360, 2);
     });
   }
-  c.fillStyle = "#d92027"; c.fillRect(pad, footer + 20, W - 2 * pad, 3);
-  c.fillStyle = "#222"; c.font = font(24); contacts().forEach(([a, b], i) => c.fillText(`${a}: ${iso(b)}`, W / 2, footer + 60 + i * 38, W - 2 * pad));
+
+  fill("#141414", 0, footer, W, footerH); fill("#e10600", 0, footer, W, 6);
+  contacts().forEach(([a, b], i) => write(`${a}: ${iso(b)}`, W / 2, footer + 50 + i * 38, 23, "#fff", "center"));
   return new Promise(done => canvas.toBlob(done, "image/png"));
 }
 async function shareDocument(name, ...args) {
