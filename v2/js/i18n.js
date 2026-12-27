@@ -1,5 +1,17 @@
 // Arabic text is the key, so Arabic needs no table. Changing language reloads the page.
 const DICT = {
+ "الورشة": ["Atelier", "Workshop"],
+ "سيارات في الورشة": ["Véhicules à l’atelier", "Cars in the workshop"],
+ "رقم اللوحة أو اسم الزبون": ["Immatriculation ou nom du client", "Plate or customer name"],
+ "استقبال سيارة": ["Réception", "Check in a car"],
+ "عدد السيارات": ["Véhicules", "Cars"],
+ "متأخرة": ["en retard", "overdue"],
+ "التقرير": ["Rapport", "Report"],
+ "لم يعين": ["non assigné", "unassigned"],
+ "اليوم": ["aujourd’hui", "today"],
+ "واتساب": ["WhatsApp", "WhatsApp"],
+ "طباعة": ["Imprimer", "Print"],
+ "لا توجد سيارات في الورشة الآن": ["Aucun véhicule à l’atelier", "No cars in the workshop now"],
  "والطرازات على مستوى العائلة من": ["et les modèles (niveau famille) d’après", "and family-level models from"],
  "الطرازات على مستوى العائلة": ["modèles au niveau de la famille", "family-level models"],
  "المورد حسب القوة": ["fournisseur selon la puissance", "supplier depends on power"],

@@ -3,24 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#b30000">
+<meta name="theme-color" content="#141414">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/logo.png">
 <title>ULTRA DIESEL SERVICE</title>
 <script>
 // Applied before the page is drawn, so a light screen does not flash dark first.
-(() => { let m = "dark"; try { m = localStorage.getItem("uds_theme") || "dark"; } catch {} document.documentElement.dataset.theme = m === "system" ? (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark") : m; })();
+(() => { let m = "light"; try { m = localStorage.getItem("uds_v2_theme") || "light"; } catch {} document.documentElement.dataset.theme = m === "system" ? (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark") : m; })();
 </script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<header><span class="brandmark"><img id="logo" alt="UD" src="assets/logo.png"><b>ULTRA DIESEL SERVICE</b></span><span class="tools"><span id="sync"></span><select id="lang" aria-label="Language"></select></span></header>
-<nav id="nav" hidden>
- <a href="#new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16v-4l2-5h14l2 5v4H3zM6 16v3M18 16v3M3 12h18"/></svg><span data-t="استقبال">استقبال</span></a>
- <a href="#archive"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v13H4zM3 4h18v3H3zM9 11h6"/></svg><span data-t="الأرشيف">الأرشيف</span></a>
- <a href="#engines"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V7h3V4h5v3h3l2 3h2v7h-2l-3 3H9l-2-3H4v-3H2v-3h5z"/></svg><span data-t="المحركات">المحركات</span></a>
- <a href="#backup"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg><span data-t="الإعدادات">الإعدادات</span></a>
-</nav>
+<header><span class="brandmark"><img id="logo" alt="UD" src="assets/logo.png"><b>ULTRA DIESEL SERVICE</b></span>
+ <nav id="nav" hidden><a href="#shop"><span data-t="الورشة">الورشة</span></a><a href="#archive"><span data-t="الأرشيف">الأرشيف</span></a><a href="#engines"><span data-t="المحركات">المحركات</span></a><a href="#backup"><span data-t="الإعدادات">الإعدادات</span></a></nav>
+ <span class="tools"><span id="sync"></span><span id="who"></span><select id="lang" aria-label="Language"></select></span></header>
 <main id="app"><div class="card" data-t="جارٍ التحميل…">جارٍ التحميل…</div></main>
 <img id="parts" width="900" height="527" alt="" src="assets/parts.jpg">
 <div id="print"></div>

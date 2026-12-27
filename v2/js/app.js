@@ -9,7 +9,7 @@ import { $, esc, norm, today, toast, field, area, values } from "./util.js";
 import { CARS } from "./cars.js";
 import { SYSTEMS, SOURCES, CATALOG } from "./catalog.js";
 import { damageText, damageEditor } from "./damage.js";
-import { SHOP, printReport, printReceipt, whatsapp, waPhone, shareImage, shareReceipt } from "./report.js";
+import { SHOP, dmy, printReport, printReceipt, whatsapp, waPhone, shareImage, shareReceipt } from "./report.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyAr_j-QoJmHhvvUJz5MdqxOmKfZy4CCj9Y",
@@ -47,11 +47,11 @@ const changed = (now, before) => Object.fromEntries(Object.entries(now).filter((
 /* ---------- screen colours: saved on this phone only ---------- */
 const THEMES = { light: t("شاشة بيضاء"), dark: t("شاشة سوداء"), system: t("حسب النظام") };
 const lightSystem = matchMedia("(prefers-color-scheme: light)");
-let theme = "dark";
-try { theme = localStorage.getItem("uds_theme") || "dark"; } catch {}
+let theme = "light";
+try { theme = localStorage.getItem("uds_v2_theme") || "light"; } catch {}
 function setTheme(mode) {
   theme = mode;
-  try { localStorage.setItem("uds_theme", mode); } catch {}
+  try { localStorage.setItem("uds_v2_theme", mode); } catch {}
   document.documentElement.dataset.theme = mode === "system" ? (lightSystem.matches ? "light" : "dark") : mode;
 }
 lightSystem.addEventListener("change", () => setTheme(theme));
@@ -79,6 +79,7 @@ async function checkMember(user) {
   try { snap = await getDoc(doc(db, "members", user.uid)); } catch (e) { error = e.code || e.message; }
   if (snap?.exists()) {
     me = { uid: user.uid, name: snap.data().name || user.displayName || user.email, role: snap.data().role || "member" };
+    $("#who").textContent = `${me.name} · ${isAdmin() ? t("مدير") : t("عضو")}`;
     startListening(); route(); return;
   }
   app.innerHTML = `<div class="card"><h2>${error ? t("تعذر التحقق") : t("حسابك لم يُقبل بعد")}</h2>
@@ -119,7 +120,7 @@ const badge = () => $('nav a[href="#backup"] span').textContent = requests.lengt
 function stopListening() {
   unsubs.forEach(u => u()); unsubs = []; me = null; team = []; requests = []; teamError = ""; badge();
   COLS.forEach(c => { data[c].clear(); loaded[c] = false; });
-  $("#sync").textContent = ""; $("#print").innerHTML = "";
+  $("#sync").textContent = ""; $("#who").textContent = ""; $("#print").innerHTML = "";
 }
 // A removed worker is sent back to the join screen.
 async function accessLost() {
@@ -140,10 +141,10 @@ onAuthStateChanged(auth, user => {
 let onData = null;
 function route() {
   if (!me) return;
-  const [page, id] = (location.hash.slice(1) || "new").split("/");
+  const [page, id] = (location.hash.slice(1) || "shop").split("/");
   $("#nav").hidden = false; onData = null;
-  document.querySelectorAll("nav a").forEach(a => a.classList.toggle("on", a.hash === "#" + (page === "vehicle" ? "archive" : page)));
-  ({ new: intakePage, archive: archivePage, vehicle: () => vehiclePage(id), engines: enginesPage, backup: backupPage }[page] || intakePage)();
+  document.querySelectorAll("nav a").forEach(a => a.classList.toggle("on", a.hash === "#" + (page === "vehicle" ? "archive" : page === "new" ? "shop" : page)));
+  ({ shop: shopPage, new: intakePage, archive: archivePage, vehicle: () => vehiclePage(id), engines: enginesPage, backup: backupPage }[page] || shopPage)();
   scrollTo(0, 0);
 }
 const refresh = first => onData?.(first);
@@ -334,6 +335,44 @@ function customerFor(v) {
 
 // Names of the workshop members, plus any name already written on a visit.
 const workerItems = () => unique([...team.map(m => m.name), ...list("jobs").map(j => j.worker)].map(n => [n || "", ""]));
+
+/* ---------- workshop register: one line for every open visit ---------- */
+const LATE_DAYS = 5;
+const daysIn = d => Math.round((Date.parse(today()) - Date.parse(d)) / 86400000) || 0;
+function shopPage() {
+  const day = new Date().toLocaleDateString({ ar: "ar-DZ", fr: "fr-FR", en: "en-GB" }[lang], { weekday: "long" });
+  app.innerHTML = `<div class="pagehead"><div><h1>${t("سيارات في الورشة")}</h1><div class="muted">${esc(day)} <bdi>${dmy(today())}</bdi><span id="count"></span></div></div>
+  <div class="find"><input id="q" placeholder="${t("رقم اللوحة أو اسم الزبون")}"><a class="btn" href="#new">${t("استقبال سيارة")}</a></div></div><div id="results"></div>`;
+  let shown = [];
+  const draw = () => {
+    if (!loaded.vehicles || !loaded.jobs) return void ($("#results").innerHTML = `<div class="card muted">${t("جارٍ التحميل…")}</div>`);
+    const open = list("jobs").filter(j => j.status !== "done" && data.vehicles.has(j.vehicleId))
+      .map(j => [data.vehicles.get(j.vehicleId), j]).sort((a, b) => String(a[1].dateIn).localeCompare(String(b[1].dateIn)) || (a[1].createdAt || 0) - (b[1].createdAt || 0));
+    const late = open.filter(([, j]) => daysIn(j.dateIn) >= LATE_DAYS).length;
+    $("#count").textContent = ` · ${t("عدد السيارات")}: ${open.length}${late ? ` · ${t("متأخرة")}: ${late}` : ""}`;
+    const q = norm($("#q").value);
+    shown = open.filter(([v]) => !q || [v.plate, v.vin, v.customerName, v.phone].some(x => norm(x).includes(q)));
+    const head = ["اللوحة", "السيارة", "الزبون", "الشكوى", "العامل", "الدخول", "التقرير"].map(x => `<th>${t(x)}</th>`).join("");
+    $("#results").innerHTML = shown.length ? `<table class="reg"><thead><tr>${head}</tr></thead><tbody>${shown.map(([v, j], i) => `<tr data-v="${esc(v.id)}">
+      <td class="pl"><a href="#vehicle/${esc(v.id)}"><bdi dir="ltr">${esc(v.plate || v.vin)}</bdi></a></td>
+      <td><bdi dir="ltr">${esc([v.brand, v.model, v.engineName].filter(Boolean).join(" "))}</bdi></td>
+      <td><bdi>${esc(v.customerName)}</bdi>${v.phone ? `<small><bdi dir="ltr">${esc(v.phone)}</bdi></small>` : ""}</td>
+      <td class="wide"><bdi>${esc(j.complaint)}</bdi></td>
+      <td><bdi>${esc(j.worker || t("لم يعين"))}</bdi></td>
+      <td class="${daysIn(j.dateIn) >= LATE_DAYS ? "late" : ""}"><bdi>${daysIn(j.dateIn) === 0 ? t("اليوم") : dmy(j.dateIn)}</bdi></td>
+      <td class="rep"><button type="button" class="wa" data-i="${i}" data-act="wa">${t("واتساب")}</button><button type="button" class="alt" data-i="${i}" data-act="print">${t("طباعة")}</button></td></tr>`).join("")}</tbody></table>`
+      : `<div class="card muted">${q ? t("لا توجد نتائج") : t("لا توجد سيارات في الورشة الآن")}</div>`;
+  };
+  $("#results").onclick = e => {
+    const b = e.target.closest("button[data-act]");
+    if (!b) { const row = e.target.closest("tr[data-v]"); if (row && !e.target.closest("a")) location.hash = "vehicle/" + row.dataset.v; return; }
+    const [v, j] = shown[b.dataset.i];
+    if (b.dataset.act === "print") return printReport(v, j);
+    if (!waPhone(v.phone)) return toast(t("أدخل رقم هاتف الزبون الصحيح لإرسال التقرير"));
+    whatsapp(v, j);
+  };
+  $("#q").oninput = draw; onData = draw; draw();
+}
 
 /* ---------- intake ---------- */
 function intakePage() {
@@ -545,7 +584,7 @@ function backupPage() {
   <div class="card"><h3>${t("استعادة")}</h3><p class="muted">${t("تُضاف السجلات الناقصة فقط، ولا يُستبدل أي سجل موجود.")}</p><input type="file" id="imp" accept=".json,application/json"></div>
   <div class="card"><div>${esc(me.name)} — ${isAdmin() ? t("مدير") : t("عضو")}</div><div class="row"><button class="alt" id="out">${t("تسجيل الخروج")}</button></div></div>`;
   app.querySelectorAll("[data-lang]").forEach(b => b.onclick = () => setLang(b.dataset.lang));
-  app.insertAdjacentHTML("beforeend", `<div class="card keys"><h3>${t("اختصارات لوحة المفاتيح")}</h3><div><kbd>Alt</kbd> + <kbd>1</kbd>…<kbd>4</kbd> ${t("التنقل بين الصفحات")}</div><div><kbd>/</kbd> ${t("البحث")}</div><div><kbd>Ctrl</kbd> + <kbd>S</kbd> ${t("حفظ")}</div></div>`);
+  app.insertAdjacentHTML("beforeend", `<div class="card keys"><h3>${t("اختصارات لوحة المفاتيح")}</h3><div><kbd>Alt</kbd> + <kbd>1</kbd>…<kbd>4</kbd> ${t("التنقل بين الصفحات")}</div><div><kbd>Alt</kbd> + <kbd>N</kbd> ${t("استقبال سيارة")}</div><div><kbd>/</kbd> ${t("البحث")}</div><div><kbd>Ctrl</kbd> + <kbd>S</kbd> ${t("حفظ")}</div></div>`);
   $("#exp").onclick = () => {
     if (!COLS.every(c => loaded[c])) return toast(t("انتظر تحميل كل البيانات"));
     const backup = { app: "ultra-diesel-service", version: 1, date: new Date().toISOString(), ...Object.fromEntries(COLS.map(c => [c, list(c)])) };
@@ -610,7 +649,8 @@ picker.onchange = () => setLang(picker.value);
 document.addEventListener("keydown", e => {
   if (!me) return;
   const page = e.altKey && /^Digit([1-4])$/.exec(e.code);
-  if (page) { e.preventDefault(); location.hash = ["new", "archive", "engines", "backup"][page[1] - 1]; return; }
+  if (page) { e.preventDefault(); location.hash = ["shop", "archive", "engines", "backup"][page[1] - 1]; return; }
+  if (e.altKey && e.code === "KeyN") { e.preventDefault(); location.hash = "new"; return; }
   if ((e.ctrlKey || e.metaKey) && e.code === "KeyS") {
     const form = document.activeElement?.closest("form") || app.querySelector("form");
     if (form) { e.preventDefault(); form.requestSubmit(); }
