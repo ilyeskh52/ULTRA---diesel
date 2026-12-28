@@ -1,5 +1,17 @@
 // Arabic text is the key, so Arabic needs no table. Changing language reloads the page.
 const DICT = {
+ "الحاقنات": ["Injecteurs", "Injectors"],
+ "مرجع الحاقنات": ["Références injecteurs", "Injector references"],
+ "تبقى هذه البيانات على هذا الجهاز فقط. استوردها على كل جهاز تريد استعمالها فيه.": ["Ces données restent sur cet appareil. Importez-les sur chaque appareil où vous en avez besoin.", "This data stays on this device. Import it on each device where you need it."],
+ "استيراد ملف المراجع": ["Importer le fichier des références", "Import reference file"],
+ "ابحث برقم الحاقن أو المحرك أو الفوهة أو السيارة": ["Chercher par n° d’injecteur, moteur, buse ou véhicule", "Search by injector number, engine, nozzle or car"],
+ "لم تستورد أي مراجع بعد": ["Aucune référence importée", "No references imported yet"],
+ "تم الاستيراد": ["Importé", "Imported"],
+ "الملف غير صالح": ["Fichier non valide", "Invalid file"],
+ "الضغط (bar)": ["Pression (bar)", "Pressure (bar)"],
+ "رأس الرش": ["Buse", "Nozzle"],
+ "صمام التحكم": ["Valve de commande", "Control valve"],
+ "افتراضية، قِس قبل التركيب": ["par défaut, mesurer avant montage", "default, measure before fitting"],
  "حلقة النحاس": ["Rondelle cuivre", "Copper washer"],
  "صفحة الحاقن": ["Fiche injecteur", "Injector page"],
  "فهرس الحاقنات FuelPartsDB": ["Catalogue injecteurs FuelPartsDB", "FuelPartsDB injector catalogue"],

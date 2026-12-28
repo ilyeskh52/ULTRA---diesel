@@ -157,3 +157,6 @@ body:has(.wizard) #parts{display:none}
 }
 .parts-ref{margin-top:8px;font-size:14px}
 .btn.alt{background:var(--panel-2);color:var(--text);border:1px solid var(--line);font-weight:400}
+.ref{border-top:1px solid var(--line);padding-top:6px;margin-top:6px}
+.ref .late,#results .late{color:var(--late)}
+@media screen and (max-width:420px){nav{gap:4px}nav a{font-size:13px}}

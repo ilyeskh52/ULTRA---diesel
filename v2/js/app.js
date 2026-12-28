@@ -8,6 +8,7 @@ import { t, td, lang, LANGS, setLang } from "./i18n.js";
 import { $, esc, norm, today, toast, field, area, values } from "./util.js";
 import { CARS } from "./cars.js";
 import { SYSTEMS, SOURCES, CATALOG } from "./catalog.js";
+import { injectorsPage, findRefs, refDetails } from "./refs.js";
 import { damageText, damageEditor } from "./damage.js";
 import { SHOP, dmy, printReport, printReceipt, whatsapp, waPhone, shareImage, shareReceipt } from "./report.js";
 
@@ -144,7 +145,7 @@ function route() {
   const [page, id] = (location.hash.slice(1) || "shop").split("/");
   $("#nav").hidden = false; onData = null;
   document.querySelectorAll("nav a").forEach(a => a.classList.toggle("on", a.hash === "#" + (page === "vehicle" ? "archive" : page === "new" ? "shop" : page)));
-  ({ shop: shopPage, new: intakePage, archive: archivePage, vehicle: () => vehiclePage(id), engines: enginesPage, backup: backupPage }[page] || shopPage)();
+  ({ shop: shopPage, new: intakePage, archive: archivePage, vehicle: () => vehiclePage(id), engines: enginesPage, injectors: () => { onData = null; injectorsPage(app); }, backup: backupPage }[page] || shopPage)();
   scrollTo(0, 0);
 }
 const refresh = first => onData?.(first);
@@ -240,6 +241,7 @@ function partsBlock(engineId) {
   const e = engineById(engineId);
   const rows = [[t("مرجع البخاخ"), e?.injectorRef], [t("مرجع المضخة"), e?.pumpRef], [t("حلقة النحاس"), e?.washerRef]].filter(r => r[1]);
   return `<div class="parts-ref">${rows.map(([a, b]) => `<div>${a}: <bdi dir="ltr">${esc(b)}</bdi></div>`).join("") || `<div class="muted">${t("لم تسجل أرقام القطع لهذا المحرك. أضفها من صفحة المحركات.")}</div>`}
+  ${findRefs(e?.injectorRef).map(r => `<div class="ref"><b><bdi dir="ltr">${esc(r.num)}</bdi></b>${refDetails(r)}</div>`).join("")}
   <div class="row">${injectorLinks(e)}${external(`${FPDB}catalog/`, t("فهرس الحاقنات FuelPartsDB"))}</div></div>`;
 }
 
@@ -631,7 +633,7 @@ function backupPage() {
   <div class="card"><h3>${t("استعادة")}</h3><p class="muted">${t("تُضاف السجلات الناقصة فقط، ولا يُستبدل أي سجل موجود.")}</p><input type="file" id="imp" accept=".json,application/json"></div>
   <div class="card"><div>${esc(me.name)} — ${isAdmin() ? t("مدير") : t("عضو")}</div><div class="row"><button class="alt" id="out">${t("تسجيل الخروج")}</button></div></div>`;
   app.querySelectorAll("[data-lang]").forEach(b => b.onclick = () => setLang(b.dataset.lang));
-  app.insertAdjacentHTML("beforeend", `<div class="card keys"><h3>${t("اختصارات لوحة المفاتيح")}</h3><div><kbd>Alt</kbd> + <kbd>1</kbd>…<kbd>4</kbd> ${t("التنقل بين الصفحات")}</div><div><kbd>Alt</kbd> + <kbd>N</kbd> ${t("استقبال سيارة")}</div><div><kbd>/</kbd> ${t("البحث")}</div><div><kbd>Ctrl</kbd> + <kbd>S</kbd> ${t("حفظ")}</div></div>`);
+  app.insertAdjacentHTML("beforeend", `<div class="card keys"><h3>${t("اختصارات لوحة المفاتيح")}</h3><div><kbd>Alt</kbd> + <kbd>1</kbd>…<kbd>5</kbd> ${t("التنقل بين الصفحات")}</div><div><kbd>Alt</kbd> + <kbd>N</kbd> ${t("استقبال سيارة")}</div><div><kbd>/</kbd> ${t("البحث")}</div><div><kbd>Ctrl</kbd> + <kbd>S</kbd> ${t("حفظ")}</div></div>`);
   $("#exp").onclick = () => {
     if (!COLS.every(c => loaded[c])) return toast(t("انتظر تحميل كل البيانات"));
     const backup = { app: "ultra-diesel-service", version: 1, date: new Date().toISOString(), ...Object.fromEntries(COLS.map(c => [c, list(c)])) };
@@ -695,8 +697,8 @@ picker.value = lang;
 picker.onchange = () => setLang(picker.value);
 document.addEventListener("keydown", e => {
   if (!me) return;
-  const page = e.altKey && /^Digit([1-4])$/.exec(e.code);
-  if (page) { e.preventDefault(); location.hash = ["shop", "archive", "engines", "backup"][page[1] - 1]; return; }
+  const page = e.altKey && /^Digit([1-5])$/.exec(e.code);
+  if (page) { e.preventDefault(); location.hash = ["shop", "archive", "engines", "backup", "injectors"][page[1] - 1]; return; }
   if (e.altKey && e.code === "KeyN") { e.preventDefault(); location.hash = "new"; return; }
   if ((e.ctrlKey || e.metaKey) && e.code === "KeyS") {
     const form = document.activeElement?.closest("form") || app.querySelector("form");
