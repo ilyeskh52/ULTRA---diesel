@@ -1,5 +1,9 @@
 // Arabic text is the key, so Arabic needs no table. Changing language reloads the page.
 const DICT = {
+ "حلقة النحاس": ["Rondelle cuivre", "Copper washer"],
+ "صفحة الحاقن": ["Fiche injecteur", "Injector page"],
+ "فهرس الحاقنات FuelPartsDB": ["Catalogue injecteurs FuelPartsDB", "FuelPartsDB injector catalogue"],
+ "لم تسجل أرقام القطع لهذا المحرك. أضفها من صفحة المحركات.": ["Aucune référence de pièces pour ce moteur. Ajoutez-les depuis la page Moteurs.", "No part numbers recorded for this engine. Add them on the Engines page."],
  "الزبون والسيارة": ["Client et véhicule", "Customer and car"],
  "الشكوى والعامل": ["Plainte et ouvrier", "Complaint and worker"],
  "التالي": ["Suivant", "Next"],

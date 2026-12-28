@@ -231,6 +231,18 @@ function catalogEngines() {
   });
 }
 
+/* ---------- part numbers: recorded by the workshop, with a link out for Bosch injectors ---------- */
+const FPDB = "https://fuelpartsdb.com/" + ({ ar: "ar/", fr: "fr/" }[lang] || "");
+const boschRefs = value => String(value || "").split(/[,;\/\n]+/).map(x => x.replace(/[\s.-]/g, "")).filter(x => /^0445\d{6}$/.test(x));
+const external = (href, label) => `<a class="btn alt" href="${href}" target="_blank" rel="noopener">${label} ↗</a>`;
+const injectorLinks = e => boschRefs(e?.injectorRef).map(n => external(`${FPDB}product/bosch-${n}/`, `${t("صفحة الحاقن")} <bdi dir="ltr">${n}</bdi>`)).join("");
+function partsBlock(engineId) {
+  const e = engineById(engineId);
+  const rows = [[t("مرجع البخاخ"), e?.injectorRef], [t("مرجع المضخة"), e?.pumpRef], [t("حلقة النحاس"), e?.washerRef]].filter(r => r[1]);
+  return `<div class="parts-ref">${rows.map(([a, b]) => `<div>${a}: <bdi dir="ltr">${esc(b)}</bdi></div>`).join("") || `<div class="muted">${t("لم تسجل أرقام القطع لهذا المحرك. أضفها من صفحة المحركات.")}</div>`}
+  <div class="row">${injectorLinks(e)}${external(`${FPDB}catalog/`, t("فهرس الحاقنات FuelPartsDB"))}</div></div>`;
+}
+
 /* ---------- vehicle form ---------- */
 // Saved engines plus the built-in ones, so the list works before anyone adds the catalogue to the database.
 let builtIn;
@@ -472,7 +484,7 @@ function vehiclePage(id) {
   const jobs = list("jobs").filter(j => j.vehicleId === id).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   app.innerHTML = `<div class="split"><aside id="side"></aside><div><form id="vf" class="card"><h2><span class="ltr">${esc(v.plate || v.vin)}</span> — ${esc(v.customerName)}</h2>
   <details><summary>${t("بيانات السيارة (تعديل)")}</summary>${vehicleFields(v)}<div class="row"><button>${t("حفظ التعديل")}</button>${isAdmin() ? `<button type="button" class="alt" id="delV">${t("حذف السيارة")}</button>` : ""}</div></details>
-  <div class="muted">${t("المحرك")}: <span class="ltr">${esc(v.engineName || t("غير مسجل"))}</span> — ${t("الحقن")}: <span class="ltr">${esc(td(v.injection) || t("غير مسجل"))}</span></div></form>
+  <div class="muted">${t("المحرك")}: <span class="ltr">${esc(v.engineName || t("غير مسجل"))}</span> — ${t("الحقن")}: <span class="ltr">${esc(td(v.injection) || t("غير مسجل"))}</span></div>${v.engineId ? partsBlock(v.engineId) : ""}</form>
   <div class="row" style="margin-bottom:12px"><button id="addJob">＋ ${t("زيارة جديدة")}</button></div><div id="jobs"></div></div></div>`;
   drawSide(id); onData = () => drawSide(id);
   const vf = $("#vf"); bindVehicleForm(vf, v);
@@ -530,7 +542,7 @@ const num = v => parseFloat(v) || 0;
 const byEngine = (a, b) => a.brand.localeCompare(b.brand) || num(a.capacity) - num(b.capacity) || a.capacity.localeCompare(b.capacity) || num(a.power) - num(b.power) || (a.code || "").localeCompare(b.code || "", undefined, { numeric: true });
 
 /* ---------- engines ---------- */
-const ENGINE_FIELDS = [["brand", `${t("الماركة")} *`], ["model", `${t("نوع السيارة")} *`], ["generation", t("الجيل")], ["years", t("السنوات")], ["capacity", `${t("السعة")} *`], ["code", t("رمز المحرك")], ["power", t("القوة")], ["cylinders", t("عدد الأسطوانات")], ["system", t("نظام الحقن")], ["injectorRef", t("مرجع البخاخ")], ["pumpRef", t("مرجع المضخة")], ["source", t("المصدر")]];
+const ENGINE_FIELDS = [["brand", `${t("الماركة")} *`], ["model", `${t("نوع السيارة")} *`], ["generation", t("الجيل")], ["years", t("السنوات")], ["capacity", `${t("السعة")} *`], ["code", t("رمز المحرك")], ["power", t("القوة")], ["cylinders", t("عدد الأسطوانات")], ["system", t("نظام الحقن")], ["injectorRef", t("مرجع البخاخ")], ["pumpRef", t("مرجع المضخة")], ["washerRef", t("حلقة النحاس")], ["source", t("المصدر")]];
 function enginesPage() {
   let editing = null, brandFilter = "";
   app.innerHTML = `<form id="ef" class="card"><details><summary id="eTitle">＋ ${t("إضافة محرك")}</summary><div class="grid">${ENGINE_FIELDS.map(([k, l]) => field(k, l, "", `dir="auto" ${["brand", "model", "capacity"].includes(k) ? "required" : ""} ${k === "system" ? 'list="systems"' : ""}`)).join("")}</div>
@@ -570,7 +582,7 @@ function enginesPage() {
   };
   const draw = () => {
     const words = $("#q").value.split(/\s+/).map(norm).filter(Boolean);
-    const text = e => norm([e.brand, e.model, e.generation, e.capacity, e.code, e.power, e.system].join(" "));
+    const text = e => norm([e.brand, e.model, e.generation, e.capacity, e.code, e.power, e.system, e.injectorRef, e.pumpRef, e.washerRef].join(" "));
     const matches = list("engines").filter(e => words.every(w => text(e).includes(w))).sort(byEngine);
     const count = new Map(); matches.forEach(e => count.set(e.brand, (count.get(e.brand) || 0) + 1));
     if (!count.has(brandFilter)) brandFilter = "";
@@ -586,7 +598,7 @@ function enginesPage() {
       return `${head}<div class="card"><b><bdi dir="ltr">${esc([engineName(e), e.code?.includes(",") ? e.generation : "", e.power].filter(Boolean).join(" · "))}</bdi></b> <span class="tag ${e.verified ? "ok" : ""}">${e.verified ? t("مؤكد") : t("غير مؤكد")}</span>
       <div>${t("نظام الحقن")}: <bdi>${esc(td(e.system) || t("غير مسجل"))}</bdi></div><div class="muted">${t("نوع السيارة")}: <bdi>${esc(td(e.model))}</bdi></div>
       ${ENGINE_FIELDS.filter(([k]) => (!["brand", "model", "capacity", "code", "power", "system"].includes(k) || (k === "code" && e.code?.includes(","))) && e[k]).map(([k, l]) => `<div class="muted">${l}: <bdi>${esc(k === "source" ? td(e[k]) : e[k])}</bdi></div>`).join("")}
-      <div class="row"><button class="alt" data-edit="${esc(e.id)}">${t("تعديل")}</button>${isAdmin() ? `<button class="alt" data-del="${esc(e.id)}">${t("حذف")}</button>` : ""}</div></div>`;
+      <div class="row">${injectorLinks(e)}<button class="alt" data-edit="${esc(e.id)}">${t("تعديل")}</button>${isAdmin() ? `<button class="alt" data-del="${esc(e.id)}">${t("حذف")}</button>` : ""}</div></div>`;
     }).join("")
       || `<div class="card muted">${loaded.engines ? t("لا توجد محركات") : t("جارٍ التحميل…")}</div>`;
     app.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => {

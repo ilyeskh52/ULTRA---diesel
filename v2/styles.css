@@ -155,3 +155,5 @@ body:has(.wizard) #parts{display:none}
 .stepnav span{display:none}
 .stepnav button{flex:1 1 40%;padding:8px;font-size:14px}
 }
+.parts-ref{margin-top:8px;font-size:14px}
+.btn.alt{background:var(--panel-2);color:var(--text);border:1px solid var(--line);font-weight:400}
