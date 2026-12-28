@@ -151,7 +151,7 @@ const refresh = first => onData?.(first);
 addEventListener("hashchange", route);
 
 const focusNext = el => {
-  const all = [...app.querySelectorAll("input,select,textarea")].filter(x => !x.disabled && x.type !== "file" && x.type !== "hidden");
+  const all = [...app.querySelectorAll("input,select,textarea")].filter(x => !x.disabled && x.type !== "file" && x.type !== "hidden" && !x.closest("[hidden]"));
   all[all.indexOf(el) + 1]?.focus();
 };
 
@@ -239,7 +239,8 @@ const engineById = id => data.engines.get(id) || allEngines().find(e => e.id ===
 const engineName = e => [e.capacity, e.code?.includes(",") ? "" : e.code].filter(Boolean).join(" ");
 const engineLabel = e => `${e.brand} ${[engineName(e), e.code?.includes(",") ? e.generation : "", e.power].filter(Boolean).join(" · ")} · ${td(e.system) || t("النظام غير مسجل")}${e.verified ? "" : ` (${t("غير مؤكد)")}`}`;
 
-function vehicleFields(v = {}) {
+const vehicleFields = v => carFields(v) + engineFields();
+function carFields(v = {}) {
   const p = v.plateParts || ["", "", ""];
   return `<div class="grid">${field("customerName", `${t("اسم الزبون")} *`, v.customerName, "required")}${field("phone", t("الهاتف"), v.phone, 'inputmode="tel" dir="ltr"')}</div>
   <label>${t("لوحة الترقيم (الرقم - الصنف والسنة - الولاية)")}</label>
@@ -247,8 +248,10 @@ function vehicleFields(v = {}) {
   ${field("vin", t("الرقم التسلسلي للهيكل (VIN)"), v.vin, 'maxlength="17" dir="ltr" autocapitalize="characters"')}<div class="muted" id="vinNote"></div>
   <div class="grid">${field("brand", `${t("الماركة")} *`, v.brand, `required dir="auto" placeholder="${t("اكتب حرفا")}"`)}${field("model", `${t("نوع السيارة")} *`, v.model, `required dir="auto" placeholder="${t("حسب الماركة")}"`)}
   ${field("year", t("سنة الإنتاج"), v.year, `inputmode="numeric" maxlength="4" pattern="(19[5-9][0-9]|20[0-9]{2})" title="${t("أربعة أرقام مثل 2008")}"`)}
-  ${field("color", t("اللون"), v.color)}${field("km", t("العداد (كلم)"), v.km, 'inputmode="numeric"')}</div>
-  <label>${t("المحرك ونظام الحقن (من قاعدة المحركات)")}</label><select name="engineId"></select><div class="muted" id="engineNote"></div>
+  ${field("color", t("اللون"), v.color)}${field("km", t("العداد (كلم)"), v.km, 'inputmode="numeric"')}</div>`;
+}
+function engineFields() {
+  return `<label>${t("المحرك ونظام الحقن (من قاعدة المحركات)")}</label><select name="engineId"></select><div class="muted" id="engineNote"></div>
   <label>${t("نوع النظام")}</label><select name="injection"></select>`;
 }
 
@@ -377,10 +380,13 @@ function shopPage() {
 /* ---------- intake ---------- */
 function intakePage() {
   const damages = [];
-  app.innerHTML = `<form id="f"><div class="card"><h2>${t("استقبال سيارة جديدة")}</h2>${vehicleFields()}<div id="dup"></div></div>
-  <div class="card"><h3>${t("الخدوش والضربات")}</h3><div id="dmg"></div></div>
-  <div class="card">${field("dateIn", t("تاريخ الدخول"), today(), 'type="date" required')}${area("complaint", t("شكوى الزبون"))}${area("faults", t("الأعطال الملاحظة عند الاستلام"))}${field("worker", t("العامل المكلف"), "", 'dir="auto"')}
-  <div class="row"><button>${t("حفظ السيارة")}</button><button name="send" value="wa">${t("حفظ وإرسال التقرير بالواتساب")}</button></div></div></form>`;
+  const steps = [t("الزبون والسيارة"), t("المحرك ونظام الحقن"), t("الخدوش والضربات"), t("الشكوى والعامل")];
+  app.innerHTML = `<form id="f" class="wizard" novalidate><aside><h2>${t("استقبال سيارة جديدة")}</h2>${steps.map((x, i) => `<button type="button" data-step="${i}"><i>${i + 1}</i>${x}</button>`).join("")}</aside>
+  <div class="card"><section>${carFields()}<div id="dup"></div></section>
+  <section>${engineFields()}</section>
+  <section><h3>${t("الخدوش والضربات")}</h3><div id="dmg"></div></section>
+  <section>${field("dateIn", t("تاريخ الدخول"), today(), 'type="date" required')}${area("complaint", t("شكوى الزبون"))}${area("faults", t("الأعطال الملاحظة عند الاستلام"))}${field("worker", t("العامل المكلف"), "", 'dir="auto"')}</section>
+  <div class="row stepnav"><button type="button" class="alt" id="prev">${t("السابق")}</button><button type="button" class="alt" id="next">${t("التالي")}</button><span></span><button>${t("حفظ السيارة")}</button><button name="send" value="wa">${t("حفظ وإرسال التقرير بالواتساب")}</button></div></div></form>`;
   const form = $("#f");
   const fill = bindVehicleForm(form);
   damageEditor($("#dmg"), damages);
@@ -394,12 +400,26 @@ function intakePage() {
     $("#dup").innerHTML = d ? `<div class="warn">${t("هذه اللوحة أو رقم الهيكل مسجلان")} (${esc(d.customerName)}). <a class="btn" href="#vehicle/${esc(d.id)}">${t("فتح ملفها وإضافة زيارة")}</a></div>` : "";
   });
   onData = () => fill();
+  // All steps are one form: a step only hides the others, so saving works from any of them.
+  const pages = [...form.querySelectorAll("section")];
+  let step = 0;
+  const go = n => {
+    step = Math.max(0, Math.min(pages.length - 1, n));
+    pages.forEach((p, i) => p.hidden = i !== step);
+    form.querySelectorAll("[data-step]").forEach((b, i) => b.classList.toggle("on", i === step));
+    $("#prev").disabled = step === 0; $("#next").disabled = step === pages.length - 1;
+  };
+  form.querySelectorAll("[data-step]").forEach(b => b.onclick = () => go(+b.dataset.step));
+  $("#prev").onclick = () => go(step - 1); $("#next").onclick = () => go(step + 1);
+  go(0);
   form.onsubmit = e => {
     e.preventDefault();
+    const bad = [...form.elements].find(x => x.willValidate && !x.validity.valid);
+    if (bad) { go(pages.findIndex(p => p.contains(bad))); return void bad.reportValidity(); }
     const v = readVehicle(form), f = values(form);
-    if (!v.plate && !v.vin) return toast(t("أدخل لوحة الترقيم أو رقم الهيكل"));
+    if (!v.plate && !v.vin) return go(0), toast(t("أدخل لوحة الترقيم أو رقم الهيكل"));
     const send = e.submitter?.value === "wa";
-    if (send && !waPhone(v.phone)) return toast(t("أدخل رقم هاتف الزبون الصحيح لإرسال التقرير"));
+    if (send && !waPhone(v.phone)) return go(0), toast(t("أدخل رقم هاتف الزبون الصحيح لإرسال التقرير"));
     if (duplicate() && !confirm(t("توجد سيارة بنفس اللوحة أو رقم الهيكل. هل تريد إنشاء سجل جديد منفصل؟"))) return;
     const id = newId("vehicles");
     save("vehicles", id, { ...v, customerId: customerFor(v), createdAt: Date.now() });
@@ -428,6 +448,19 @@ function archivePage() {
 }
 
 /* ---------- vehicle file ---------- */
+// Read from what is already recorded in the visit, so nothing new is stored.
+function stageLine(j) {
+  const reached = j.status === "done" ? 3 : j.repairs ? 2 : j.faults ? 1 : 0;
+  const steps = [[t("استلام"), dmy(j.dateIn)], [t("فحص"), ""], [t("إصلاح"), ""], [t("تسليم"), j.status === "done" ? dmy(j.dateOut) : ""]];
+  return steps.map(([name, date], i) => `<li class="${i <= reached ? "on" : ""}">${name} <bdi>${date || ""}</bdi></li>`).join("");
+}
+function drawSide(current) {
+  const side = $("#side");
+  if (!side) return;
+  const open = new Map(list("jobs").filter(j => j.status !== "done" && data.vehicles.has(j.vehicleId)).map(j => [j.vehicleId, j]));
+  side.innerHTML = `<b>${t("سيارات في الورشة")} (${open.size})</b>` + [...open.keys()].map(id => data.vehicles.get(id)).map(v =>
+    `<a href="#vehicle/${esc(v.id)}" class="${v.id === current ? "on" : ""}"><bdi dir="ltr">${esc(v.plate || v.vin)}</bdi><small><bdi>${esc(v.customerName)}</bdi> · <bdi dir="ltr">${esc(v.brand)} ${esc(v.model)}</bdi></small></a>`).join("");
+}
 function vehiclePage(id) {
   const v = data.vehicles.get(id);
   if (!v || !loaded.jobs || !loaded.engines) {
@@ -437,10 +470,11 @@ function vehiclePage(id) {
   }
   onData = null;
   const jobs = list("jobs").filter(j => j.vehicleId === id).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-  app.innerHTML = `<form id="vf" class="card"><h2><span class="ltr">${esc(v.plate || v.vin)}</span> — ${esc(v.customerName)}</h2>
+  app.innerHTML = `<div class="split"><aside id="side"></aside><div><form id="vf" class="card"><h2><span class="ltr">${esc(v.plate || v.vin)}</span> — ${esc(v.customerName)}</h2>
   <details><summary>${t("بيانات السيارة (تعديل)")}</summary>${vehicleFields(v)}<div class="row"><button>${t("حفظ التعديل")}</button>${isAdmin() ? `<button type="button" class="alt" id="delV">${t("حذف السيارة")}</button>` : ""}</div></details>
   <div class="muted">${t("المحرك")}: <span class="ltr">${esc(v.engineName || t("غير مسجل"))}</span> — ${t("الحقن")}: <span class="ltr">${esc(td(v.injection) || t("غير مسجل"))}</span></div></form>
-  <div class="row" style="margin-bottom:12px"><button id="addJob">＋ ${t("زيارة جديدة")}</button></div><div id="jobs"></div>`;
+  <div class="row" style="margin-bottom:12px"><button id="addJob">＋ ${t("زيارة جديدة")}</button></div><div id="jobs"></div></div></div>`;
+  drawSide(id); onData = () => drawSide(id);
   const vf = $("#vf"); bindVehicleForm(vf, v);
   const stores = [], saveVisits = () => stores.forEach(f => f());
   vf.onsubmit = e => {
@@ -463,6 +497,7 @@ function vehiclePage(id) {
     const form = document.createElement("form"); form.className = "card";
     const damages = structuredClone(j.damages || []);
     form.innerHTML = `<details ${n === 0 ? "open" : ""}><summary><b>${t("زيارة")} ${esc(j.dateIn)}</b>${j.worker ? ` · <bdi>${esc(j.worker)}</bdi>` : ""} <span class="tag ${j.status === "done" ? "ok" : ""}">${j.status === "done" ? t("منتهية") : t("قيد العمل")}</span></summary>
+    <ol class="stages">${stageLine(j)}</ol>
     <div class="row" style="margin-bottom:8px"><button type="button" data-act="receipt">${t("طباعة وصل الاستلام")}</button><button type="button" class="alt" data-act="receiptImg">${t("مشاركة الوصل")}</button></div>
     <div class="grid">${field("dateIn", t("تاريخ الدخول"), j.dateIn, 'type="date" required')}${field("dateOut", t("تاريخ الخروج"), j.dateOut, 'type="date"')}
     <div><label>${t("الحالة")}</label><select name="status"><option value="open">${t("قيد العمل")}</option><option value="done" ${j.status === "done" ? "selected" : ""}>${t("منتهية")}</option></select></div>${field("worker", t("العامل المكلف"), j.worker, 'dir="auto"')}</div>
@@ -477,7 +512,7 @@ function vehiclePage(id) {
       const now = { ...values(form), damages: structuredClone(damages) };
       delete now.engineId;
       const diff = changed(now, before);
-      if (Object.keys(diff).length) { save("jobs", j.id, diff); before = { ...before, ...diff }; }
+      if (Object.keys(diff).length) { save("jobs", j.id, diff); before = { ...before, ...diff }; $(".stages", form).innerHTML = stageLine(before); drawSide(id); }
       return before;
     };
     stores.push(store);

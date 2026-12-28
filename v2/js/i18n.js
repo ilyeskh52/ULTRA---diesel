@@ -1,5 +1,13 @@
 // Arabic text is the key, so Arabic needs no table. Changing language reloads the page.
 const DICT = {
+ "الزبون والسيارة": ["Client et véhicule", "Customer and car"],
+ "الشكوى والعامل": ["Plainte et ouvrier", "Complaint and worker"],
+ "التالي": ["Suivant", "Next"],
+ "السابق": ["Précédent", "Back"],
+ "استلام": ["Réception", "Received"],
+ "فحص": ["Diagnostic", "Inspection"],
+ "إصلاح": ["Réparation", "Repair"],
+ "تسليم": ["Livraison", "Delivered"],
  "الورشة": ["Atelier", "Workshop"],
  "سيارات في الورشة": ["Véhicules à l’atelier", "Cars in the workshop"],
  "رقم اللوحة أو اسم الزبون": ["Immatriculation ou nom du client", "Plate or customer name"],
