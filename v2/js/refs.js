@@ -20,7 +20,8 @@ export function findRefs(value) {
 export function refDetails(r) {
   const rows = [[t("المحرك"), r.eng], [t("السعة"), r.cap], [t("الضغط (bar)"), r.bar], [t("رأس الرش"), r.nozzle], [t("صمام التحكم"), r.valve], ["OEM", r.oem]].filter(x => x[1]);
   const washer = r.washer ? `<div>${t("حلقة النحاس")}: ${ltr(r.washer + " mm")}${r.defaultWasher ? ` <b class="late">${t("افتراضية، قِس قبل التركيب")}</b>` : ""}</div>` : "";
-  return rows.map(([a, b]) => `<div>${a}: ${ltr(b)}</div>`).join("") + washer
+  const review = r.review ? `<div><b class="late">${t("تحتاج مراجعة")}:</b> <bdi>${esc(r.review)}</bdi></div>` : "";
+  return review + rows.map(([a, b]) => `<div>${a}: ${ltr(b)}</div>`).join("") + washer
     + (r.vehicles?.length ? `<div class="muted">${r.vehicles.map(ltr).join("، ")}</div>` : "")
     + (/^https:\/\//.test(r.url) ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${t("المصدر")} ↗</a>` : "");
 }

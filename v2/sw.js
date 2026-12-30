@@ -1,5 +1,5 @@
 // Keeps the app opening without internet. Own files: network first so updates arrive. Firebase library: cache first (its version is in the URL).
-const CACHE = "uds-v2-9";
+const CACHE = "uds-v2-10";
 const SHELL = ["./", "index.html", "styles.css", "manifest.webmanifest", "assets/logo.png", "assets/parts.jpg", "icons/192.png", "icons/512.png", "js/app.js", "js/i18n.js", "js/util.js", "js/cars.js", "js/catalog.js", "js/damage.js", "js/report.js", "js/refs.js"];
 const LIBS = ["app", "auth", "firestore"].map(n => `https://www.gstatic.com/firebasejs/12.17.0/firebase-${n}.js`);
 self.addEventListener("install", e => e.waitUntil(caches.open(CACHE).then(c => c.addAll([...SHELL, ...LIBS])).then(() => self.skipWaiting())));

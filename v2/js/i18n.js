@@ -1,5 +1,6 @@
 // Arabic text is the key, so Arabic needs no table. Changing language reloads the page.
 const DICT = {
+ "تحتاج مراجعة": ["À vérifier", "Needs review"],
  "استورد ملف المراجع لتظهر الحاقنات المرتبطة": ["Importez le fichier des références pour voir les injecteurs liés", "Import the reference file to see related injectors"],
  "حاقنات مرتبطة بـ": ["Injecteurs liés à", "Injectors related to"],
  "من ملف المراجع، غير مؤكدة. تحقق من الرقم المكتوب على القطعة.": ["Issus du fichier de références, non vérifiés. Vérifiez le numéro inscrit sur la pièce.", "From the reference file, unverified. Check the number written on the part."],
