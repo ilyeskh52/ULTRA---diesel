@@ -2,6 +2,7 @@
 // nothing here is in the public code, and the shared database is not touched.
 import { t } from "./i18n.js";
 import { $, esc, norm, toast } from "./util.js";
+import { CARS } from "./cars.js";
 
 const KEY = "uds_refs";
 let cache;
@@ -50,4 +51,17 @@ export function injectorsPage(app) {
     } catch { toast(t("الملف غير صالح")); }
   };
   draw();
+}
+
+// References that match an engine search. Shown under the engines, never merged into their records.
+export function relatedRefs(typed, brandChip) {
+  const brandOf = word => Object.entries(CARS).find(([name, [alias]]) => [name, ...alias.split("|")].some(x => x && norm(x) === word))?.[0];
+  const words = [...String(typed || "").split(/\s+/), brandChip].map(norm).filter(Boolean).map(w => norm(brandOf(w) || w));
+  if (!words.length) return "";
+  if (!refs().length) return `<div class="card muted"><a href="#injectors">${t("استورد ملف المراجع لتظهر الحاقنات المرتبطة")}</a></div>`;
+  const found = refs().filter(r => { const text = norm([r.num, r.maker, r.eng, r.nozzle, r.valve, r.oem, ...(r.vehicles || [])].join(" ")); return words.every(w => text.includes(w)); });
+  if (!found.length) return "";
+  const label = [String(typed || "").trim(), brandChip].filter(Boolean)[0];
+  return `<h2>${t("حاقنات مرتبطة بـ")} <bdi>${esc(label)}</bdi> (${found.length})</h2><p class="muted">${t("من ملف المراجع، غير مؤكدة. تحقق من الرقم المكتوب على القطعة.")}</p>`
+    + found.map(r => `<details class="card"><summary><b>${ltr(r.num)}</b> <span class="muted">${esc(r.maker)} · ${ltr(r.eng)}</span></summary>${refDetails(r)}</details>`).join("");
 }

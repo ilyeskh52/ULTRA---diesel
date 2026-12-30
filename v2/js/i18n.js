@@ -1,5 +1,8 @@
 // Arabic text is the key, so Arabic needs no table. Changing language reloads the page.
 const DICT = {
+ "استورد ملف المراجع لتظهر الحاقنات المرتبطة": ["Importez le fichier des références pour voir les injecteurs liés", "Import the reference file to see related injectors"],
+ "حاقنات مرتبطة بـ": ["Injecteurs liés à", "Injectors related to"],
+ "من ملف المراجع، غير مؤكدة. تحقق من الرقم المكتوب على القطعة.": ["Issus du fichier de références, non vérifiés. Vérifiez le numéro inscrit sur la pièce.", "From the reference file, unverified. Check the number written on the part."],
  "الحاقنات": ["Injecteurs", "Injectors"],
  "مرجع الحاقنات": ["Références injecteurs", "Injector references"],
  "تبقى هذه البيانات على هذا الجهاز فقط. استوردها على كل جهاز تريد استعمالها فيه.": ["Ces données restent sur cet appareil. Importez-les sur chaque appareil où vous en avez besoin.", "This data stays on this device. Import it on each device where you need it."],

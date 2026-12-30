@@ -8,7 +8,7 @@ import { t, td, lang, LANGS, setLang } from "./i18n.js";
 import { $, esc, norm, today, toast, field, area, values } from "./util.js";
 import { CARS } from "./cars.js";
 import { SYSTEMS, SOURCES, CATALOG } from "./catalog.js";
-import { injectorsPage, findRefs, refDetails } from "./refs.js";
+import { injectorsPage, findRefs, refDetails, relatedRefs } from "./refs.js";
 import { damageText, damageEditor } from "./damage.js";
 import { SHOP, dmy, printReport, printReceipt, whatsapp, waPhone, shareImage, shareReceipt } from "./report.js";
 
@@ -552,7 +552,7 @@ function enginesPage() {
   <label><input type="checkbox" name="verified" style="width:auto"> ${t("مؤكد من مصدر موثوق")}</label>
   <div class="row"><button>${t("حفظ المحرك")}</button><button type="button" class="alt" id="eCancel">${t("إلغاء")}</button></div></details></form>
   <div class="row" style="margin-bottom:12px"><button id="catalog">${t("إضافة قاعدة محركات الديزل")} (${CATALOG.length})</button><button class="alt" id="seed">${t("إضافة أمثلة Peugeot 207 (غير مؤكدة)")}</button></div>
-  <input id="q" placeholder="${t("ابحث: الاسم، الرمز، السعة، النظام")}"><div id="chips" class="chips"></div><div id="results"></div>`;
+  <input id="q" placeholder="${t("ابحث: الاسم، الرمز، السعة، النظام")}"><div id="chips" class="chips"></div><div id="results"></div><div id="related"></div>`;
   const form = $("#ef");
   suggestCar(form);
   const reset = () => { editing = null; form.reset(); $("#eTitle").textContent = `＋ ${t("إضافة محرك")}`; $("details", form).open = false; };
@@ -592,6 +592,7 @@ function enginesPage() {
       .map(([b, label, n]) => `<button type="button" class="${b === brandFilter ? "on" : "alt"}" data-brand="${esc(b)}"><bdi>${esc(label)}</bdi> (${n})</button>`).join("");
     $("#chips").querySelectorAll("button").forEach(b => b.onclick = () => { brandFilter = b.dataset.brand; draw(); });
     const found = matches.filter(e => !brandFilter || e.brand === brandFilter);
+    $("#related").innerHTML = relatedRefs($("#q").value, brandFilter);
     let brand = null, size = null;
     $("#results").innerHTML = found.map(e => {
       let head = "";
